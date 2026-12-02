@@ -296,7 +296,7 @@ fun CtrlSubTopBar(
 fun CtrlCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
-    padding: PaddingValues = PaddingValues(vertical = 16.dp),
+    padding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
     verticalArrangement: Arrangement.Vertical = Arrangement.spacedBy(10.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {

@@ -198,7 +198,7 @@ private fun Guide() {
                                 shape = com.vknxworks.jellyctrl.ui.theme.CtrlShapes.Card,
                                 border = androidx.compose.foundation.BorderStroke(1.dp, if (live) com.vknxworks.jellyctrl.ui.theme.CtrlColors.Accent else com.vknxworks.jellyctrl.ui.theme.CtrlColors.Outline),
                             ) {
-                                Column(Modifier.padding(10.dp)) {
+                                Column(Modifier.padding(14.dp)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text("${formatTime(p.startDate) ?: ""} – ${formatTime(p.endDate) ?: ""}", style = MaterialTheme.typography.labelSmall)
                                         if (p.timerId != null) {

@@ -653,7 +653,7 @@ private fun UpNextCard(
     onDismiss: () -> Unit,
 ) {
     Surface(Modifier.width(320.dp), shape = CtrlShapes.Card, color = CtrlColors.Surface.copy(alpha = 0.96f), border = BorderStroke(1.dp, CtrlColors.Outline)) {
-        Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.width(112.dp).height(64.dp).clip(CtrlShapes.Control).clickable(onClick = onPlay)) {
                 ArtImage(imageUrl, Modifier.fillMaxSize())
                 Icon(Icons.Filled.PlayArrow, null, tint = Color.White, modifier = Modifier.align(Alignment.Center))
