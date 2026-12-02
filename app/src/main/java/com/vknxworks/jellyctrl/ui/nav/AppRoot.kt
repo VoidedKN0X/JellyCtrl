@@ -1,5 +1,6 @@
 package com.vknxworks.jellyctrl.ui.nav
 
+import com.vknxworks.jellyctrl.ui.theme.PulseStatusBar
 import com.vknxworks.jellyctrl.ui.theme.pulseGlow
 import com.vknxworks.jellyctrl.ui.theme.LocalCtrlColors
 import com.vknxworks.jellyctrl.ui.components.AskForNotificationsOnce
@@ -269,6 +270,7 @@ private fun MainScaffold() {
                     onOpenNowPlaying = { navigator.navigate(NowPlayingRoute) },
                 )
             }
+            PulseStatusBar(LocalCtrlColors.current.isDark)
         }
     }
 }
