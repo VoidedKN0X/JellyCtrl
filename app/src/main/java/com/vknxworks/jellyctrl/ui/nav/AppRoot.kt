@@ -1,5 +1,7 @@
 package com.vknxworks.jellyctrl.ui.nav
 
+import com.vknxworks.jellyctrl.ui.theme.pulseGlow
+import com.vknxworks.jellyctrl.ui.theme.LocalCtrlColors
 import com.vknxworks.jellyctrl.ui.components.AskForNotificationsOnce
 import kotlinx.coroutines.flow.filterNotNull
 import com.vknxworks.jellyctrl.ui.components.friendlyMessage
@@ -223,7 +225,7 @@ private fun MainScaffold() {
     }
 
     CompositionLocalProvider(LocalNavigator provides navigator) {
-        BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).pulseGlow(LocalCtrlColors.current.isDark)) {
             if (maxWidth >= 600.dp) {
                 // Tablets and unfolded foldables: a side rail, with the mini player along the bottom.
                 Row(Modifier.fillMaxSize()) {

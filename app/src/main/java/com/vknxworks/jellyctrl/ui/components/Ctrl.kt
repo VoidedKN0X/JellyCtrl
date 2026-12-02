@@ -1,5 +1,6 @@
 package com.vknxworks.jellyctrl.ui.components
 
+import com.vknxworks.jellyctrl.ui.theme.PulseColors
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
@@ -263,7 +264,7 @@ fun CtrlTopBar(
     }
 }
 
-/** Top bar for pushed screens: square back button and the title in Space Grotesk. Handles the status bar inset. */
+/** Top bar for pushed screens: square back button and the title in Instrument Sans. Handles the status bar inset. */
 @Composable
 fun CtrlSubTopBar(
     title: String,
@@ -354,7 +355,7 @@ fun CtrlButton(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.heightIn(min = minHeight),
-        shape = CtrlShapes.MainButton,
+        shape = RoundedCornerShape(percent = 50),
         colors = ButtonDefaults.buttonColors(
             containerColor = container,
             contentColor = content,
@@ -435,11 +436,11 @@ fun CtrlSwitch(
         Box(
             Modifier
                 .size(width = 52.dp, height = 32.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .clip(RoundedCornerShape(percent = 50))
                 .background(track)
                 .padding(4.dp),
         ) {
-            Box(Modifier.offset(x = x).size(24.dp).clip(RoundedCornerShape(7.dp)).background(knob))
+            Box(Modifier.offset(x = x).size(24.dp).clip(RoundedCornerShape(percent = 50)).background(knob))
         }
     }
 }
@@ -677,13 +678,13 @@ fun CtrlBottomBar(
     ) {
         items.forEachIndexed { i, item ->
             val selected = i == selectedIndex
-            val shape = RoundedCornerShape(16.dp)
+            val shape = RoundedCornerShape(percent = 50)
             Row(
                 Modifier
                     .height(48.dp)
                     .widthIn(min = 48.dp)
                     .clip(shape)
-                    .background(if (selected) CtrlColors.Accent else Color.Transparent)
+                    .background(if (selected) PulseColors.Strong else Color.Transparent)
                     .selectable(
                         selected = selected,
                         onClick = {
@@ -701,12 +702,12 @@ fun CtrlBottomBar(
                 Icon(
                     if (selected) item.selectedIcon else item.icon,
                     contentDescription = if (selected) null else item.label,
-                    tint = if (selected) CtrlColors.OnAccent else CtrlColors.Muted,
+                    tint = if (selected) PulseColors.OnStrong else CtrlColors.Muted,
                     modifier = Modifier.size(20.dp),
                 )
                 if (selected) {
                     Spacer(Modifier.width(8.dp))
-                    Text(item.label, style = MaterialTheme.typography.labelLarge, color = CtrlColors.OnAccent, maxLines = 1)
+                    Text(item.label, style = MaterialTheme.typography.labelLarge, color = PulseColors.OnStrong, maxLines = 1)
                 }
             }
         }
