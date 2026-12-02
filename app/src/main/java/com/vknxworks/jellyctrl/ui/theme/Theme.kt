@@ -188,8 +188,8 @@ private fun signalScheme(p: CtrlPalette) = (if (p.isDark) darkColorScheme() else
     scrim = Color.Black,
 )
 
-private val SignalDark = signalScheme(CtrlColors.Dark)
-private val SignalLight = signalScheme(CtrlColors.Light)
+private val SignalDark get() = signalScheme(CtrlColors.Dark)
+private val SignalLight get() = signalScheme(CtrlColors.Light)
 
 private fun instrumentSans(weight: Int) = Font(
     R.font.instrument_sans,
