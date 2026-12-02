@@ -4,6 +4,14 @@ What changed in each JellyCtrl release. Every release on the [Releases page](htt
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.12.1 (2026-12-02)
+
+Built and checked by CI only: not yet run on a phone when it was published.
+
+### Fixed
+
+- **The "Up next" panel over a playing video has its background back.** The previous version made it see-through along with the list boxes, which made it hard to read over the video.
+
 ## v0.12.0 (2026-12-02)
 
 Built and checked by CI only: nothing in this release had been run on a phone when it was published.
