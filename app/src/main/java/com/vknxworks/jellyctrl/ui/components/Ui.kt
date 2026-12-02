@@ -1,5 +1,7 @@
 package com.vknxworks.jellyctrl.ui.components
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.vknxworks.jellyctrl.ui.theme.PulseColors
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -112,7 +114,7 @@ fun TabTitle(
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             if (label != null) CtrlSectionLabel(label)
-            Text(title, style = MaterialTheme.typography.headlineLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -174,7 +176,9 @@ fun GroupRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            Icon(icon, null, Modifier.size(21.dp), tint = iconTint)
+            Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(PulseColors.Tile), contentAlignment = Alignment.Center) {
+                Icon(icon, null, Modifier.size(18.dp), tint = if (iconTint == CtrlColors.Muted) CtrlColors.Text else iconTint)
+            }
             Spacer(Modifier.width(14.dp))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

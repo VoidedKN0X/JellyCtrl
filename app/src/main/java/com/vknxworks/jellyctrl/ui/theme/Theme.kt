@@ -191,14 +191,8 @@ private fun signalScheme(p: CtrlPalette) = (if (p.isDark) darkColorScheme() else
 private val SignalDark get() = signalScheme(CtrlColors.Dark)
 private val SignalLight get() = signalScheme(CtrlColors.Light)
 
-private fun instrumentSans(weight: Int) = Font(
-    R.font.instrument_sans,
-    FontWeight(weight),
-    variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
-)
-
-/** Instrument Sans (SIL OFL 1.1): all UI text and headings. */
-val InstrumentSans = FontFamily(instrumentSans(400), instrumentSans(500), instrumentSans(600), instrumentSans(700))
+/** The phone's own system font (Roboto, or the manufacturer's): all UI text and headings. */
+val SystemSans: FontFamily = FontFamily.Default
 
 /** JetBrains Mono (SIL OFL 1.1): numbers, data readouts, section labels and the wordmark. */
 val JetBrainsMono = FontFamily(
@@ -208,7 +202,7 @@ val JetBrainsMono = FontFamily(
 )
 
 private fun style(size: Int, line: Int, weight: Int, tracking: Double = 0.0) = TextStyle(
-    fontFamily = InstrumentSans,
+    fontFamily = SystemSans,
     fontSize = size.sp,
     lineHeight = line.sp,
     fontWeight = FontWeight(weight),
@@ -218,18 +212,18 @@ private fun style(size: Int, line: Int, weight: Int, tracking: Double = 0.0) = T
 /** Text styles of the Signal look that Material's type scale has no slot for. */
 object CtrlType {
     /** Section labels: JetBrains Mono 11sp, spaced out. Pass the text in UPPERCASE. */
-    val Label = TextStyle(fontFamily = InstrumentSans, fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.Normal, letterSpacing = 0.em)
+    val Label = TextStyle(fontFamily = SystemSans, fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.Normal, letterSpacing = 0.em)
     /** Bold labels on accent cards. */
     val LabelStrong = Label.copy(fontWeight = FontWeight.SemiBold)
     /** The "JELLY/CTRL" wordmark. */
-    val Wordmark = TextStyle(fontFamily = InstrumentSans, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.em)
+    val Wordmark = TextStyle(fontFamily = SystemSans, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.em)
     /** Small data readouts: times, codes, counts. */
-    val Mono = TextStyle(fontFamily = InstrumentSans, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.Normal)
+    val Mono = TextStyle(fontFamily = SystemSans, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.Normal)
     val MonoMedium = Mono.copy(fontWeight = FontWeight.Medium)
     /** Giant numeric readout on hero cards. */
-    val BigNumber = TextStyle(fontFamily = InstrumentSans, fontSize = 64.sp, lineHeight = 60.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.05).em)
+    val BigNumber = TextStyle(fontFamily = SystemSans, fontSize = 64.sp, lineHeight = 60.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.05).em)
     /** PIN pad digits. */
-    val Key = TextStyle(fontFamily = InstrumentSans, fontSize = 26.sp, lineHeight = 30.sp, fontWeight = FontWeight.Medium)
+    val Key = TextStyle(fontFamily = SystemSans, fontSize = 26.sp, lineHeight = 30.sp, fontWeight = FontWeight.Medium)
 }
 
 private val SignalTypography = Typography(

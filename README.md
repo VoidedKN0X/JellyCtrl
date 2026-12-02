@@ -206,4 +206,4 @@ JellyCtrl is licensed under the [GNU General Public License v3.0](LICENSE). © V
 
 JellyCtrl is an independent app and isn't made by or affiliated with the Jellyfin project.
 
-The bundled fonts are licensed under the SIL Open Font License 1.1: [Instrument Sans](https://github.com/Instrument/instrument-sans) (see `FONT-LICENSE-InstrumentSans.txt`) and [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) (see `FONT-LICENSE-JetBrainsMono.txt`). Copies are also included in the app under `assets/licenses/`.
+The bundled [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) font is licensed under the SIL Open Font License 1.1 (see `FONT-LICENSE-JetBrainsMono.txt`). A copy is also included in the app under `assets/licenses/`.
