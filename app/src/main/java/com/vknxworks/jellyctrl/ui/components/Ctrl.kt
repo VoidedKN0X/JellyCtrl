@@ -111,16 +111,7 @@ import com.vknxworks.jellyctrl.ui.theme.Gutter
 /** "JELLY/CTRL": JetBrains Mono, the slash in the accent colour. */
 @Composable
 fun CtrlWordmark(modifier: Modifier = Modifier, name: String = "JELLY") {
-    Text(
-        buildAnnotatedString {
-            append(name)
-            withStyle(SpanStyle(color = CtrlColors.AccentText)) { append("/") }
-            append("CTRL")
-        },
-        style = CtrlType.Wordmark,
-        color = CtrlColors.Text,
-        modifier = modifier,
-    )
+    androidx.compose.material3.Text(name.lowercase().replaceFirstChar { it.uppercase() } + "Ctrl", modifier = modifier, style = androidx.compose.material3.MaterialTheme.typography.titleSmall, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
 }
 
 /** Mono section label, upper case and spaced out. */
@@ -303,7 +294,7 @@ fun CtrlSubTopBar(
 fun CtrlCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
-    padding: PaddingValues = PaddingValues(16.dp),
+    padding: PaddingValues = PaddingValues(vertical = 16.dp),
     verticalArrangement: Arrangement.Vertical = Arrangement.spacedBy(10.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -324,13 +315,12 @@ fun CtrlHeroCard(
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    CompositionLocalProvider(LocalContentColor provides CtrlColors.OnAccent) {
+    CompositionLocalProvider(LocalContentColor provides CtrlColors.Text) {
         Column(
             modifier
                 .clip(CtrlShapes.Hero)
-                .background(CtrlColors.Accent)
                 .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-                .padding(18.dp),
+                .padding(vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
             content = content,
         )
@@ -347,8 +337,8 @@ fun CtrlButton(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     enabled: Boolean = true,
-    container: Color = CtrlColors.Accent,
-    content: Color = CtrlColors.OnAccent,
+    container: Color = PulseColors.Strong,
+    content: Color = PulseColors.OnStrong,
     minHeight: Dp = 56.dp,
 ) {
     Button(

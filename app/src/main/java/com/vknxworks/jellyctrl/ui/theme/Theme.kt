@@ -61,11 +61,11 @@ val LocalCtrlColors = staticCompositionLocalOf { CtrlColors.Dark }
  */
 object CtrlColors {
     /** Accent fill: hero cards, primary buttons, the selected tab, switch tracks, PIN dots. Same in both themes. */
-    val Accent = Color(0xFF2DD4BF)
+    val Accent get() = PulseAccent.fill(Color(0xFF2DD4BF))
     /** Content on an accent fill. */
     val OnAccent = Color(0xFF000000)
 
-    val Dark = CtrlPalette(
+    val Dark get() = CtrlPalette(
         isDark = true,
         background = Color(0xFF000000),
         surface = Color(0xFF111215),
@@ -87,7 +87,7 @@ object CtrlColors {
         warning = Color(0xFFF2C38B),
     )
 
-    val Light = CtrlPalette(
+    val Light get() = CtrlPalette(
         isDark = false,
         background = Color(0xFFF3F4F7),
         surface = Color(0xFFFFFFFF),
@@ -98,7 +98,7 @@ object CtrlColors {
         text = Color(0xFF111216),
         muted = Color(0xFF5E626C),
         inactive = Color(0xFF747882),
-        accentText = Color(0xFF0F766E),
+        accentText = PulseAccent.ink(Color(0xFF0F766E)),
         progressTrack = Color(0xFFE3E6EA),
         progressFill = Color(0xFF111216),
         switchTrackOff = Color(0xFFDADDE3),
@@ -267,6 +267,8 @@ val Gutter = 20.dp
  */
 @Composable
 fun JellyCtrlTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+    val pulseContext = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.remember(pulseContext.resources.configuration) { PulseAccent.load(pulseContext); 0 }
     val palette = if (dark) CtrlColors.Dark else CtrlColors.Light
     CompositionLocalProvider(LocalCtrlColors provides palette) {
         MaterialTheme(colorScheme = if (dark) SignalDark else SignalLight, typography = SignalTypography, shapes = SignalShapes, content = content)

@@ -278,19 +278,19 @@ private fun ResumeHeroCard(item: BaseItemDto, client: JellyfinClient) {
         onClick = { nav.openItem(item) },
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            CtrlSectionLabel(stringResource(R.string.home_label_continue), Modifier.weight(1f), color = CtrlColors.OnAccent, strong = true)
-            item.episodeCode()?.let { CtrlSectionLabel(it, color = CtrlColors.OnAccent, strong = true) }
+            CtrlSectionLabel(stringResource(R.string.home_label_continue), Modifier.weight(1f), color = CtrlColors.Text, strong = true)
+            item.episodeCode()?.let { CtrlSectionLabel(it, color = CtrlColors.Text, strong = true) }
         }
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
                 "${(progress * 100).toInt()}",
                 style = CtrlType.BigNumber,
-                color = CtrlColors.OnAccent,
+                color = CtrlColors.Text,
             )
-            Text("%", style = CtrlType.BigNumber.copy(fontSize = 28.sp, lineHeight = 32.sp), color = CtrlColors.OnAccent, modifier = Modifier.padding(bottom = 4.dp))
+            Text("%", style = CtrlType.BigNumber.copy(fontSize = 28.sp, lineHeight = 32.sp), color = CtrlColors.Text, modifier = Modifier.padding(bottom = 4.dp))
             Spacer(Modifier.weight(1f))
             Box(
-                Modifier.size(56.dp).clip(CtrlShapes.MainButton).background(CtrlColors.OnAccent).clickable(role = Role.Button) { nav.play(item) },
+                Modifier.size(56.dp).clip(CtrlShapes.MainButton).background(CtrlColors.Text).clickable(role = Role.Button) { nav.play(item) },
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(Icons.Filled.PlayArrow, stringResource(R.string.play), tint = CtrlColors.Accent, modifier = Modifier.size(28.dp))
@@ -300,14 +300,14 @@ private fun ResumeHeroCard(item: BaseItemDto, client: JellyfinClient) {
             Text(
                 if (item.type == "Episode") item.seriesName ?: item.name.orEmpty() else item.name.orEmpty(),
                 style = MaterialTheme.typography.titleMedium,
-                color = CtrlColors.OnAccent,
+                color = CtrlColors.Text,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             val sub = listOfNotNull(if (item.type == "Episode") item.name else null, left?.let { stringResource(R.string.home_x_left, it) }).joinToString(" · ")
-            if (sub.isNotBlank()) Text(sub, style = CtrlType.Mono, color = CtrlColors.OnAccent.copy(alpha = 0.75f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (sub.isNotBlank()) Text(sub, style = CtrlType.Mono, color = CtrlColors.Text.copy(alpha = 0.75f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        CtrlProgressBar({ progress }, color = CtrlColors.OnAccent, trackColor = CtrlColors.OnAccent.copy(alpha = 0.18f))
+        CtrlProgressBar({ progress }, color = CtrlColors.Text, trackColor = CtrlColors.Text.copy(alpha = 0.18f))
     }
 }
 

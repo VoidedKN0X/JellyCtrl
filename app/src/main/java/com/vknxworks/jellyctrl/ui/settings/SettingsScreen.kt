@@ -1,5 +1,6 @@
 package com.vknxworks.jellyctrl.ui.settings
 
+import com.vknxworks.jellyctrl.ui.theme.PulseAccent
 import android.widget.Toast
 import androidx.compose.material.icons.Icons
 import com.vknxworks.jellyctrl.ui.components.openNotificationSettings
@@ -252,6 +253,14 @@ private fun PrivacyGroup(s: AppSettings, update: ((AppSettings) -> AppSettings) 
     val c = context.container
     val bioAvailable = remember { AppLock.biometricAvailable(context) }
     val lockOn = c.vault.enabled
+    Group(androidx.compose.ui.res.stringResource(R.string.pulse_appearance)) {
+        GroupSwitch(
+            androidx.compose.ui.res.stringResource(R.string.pulse_wallpaper),
+            androidx.compose.ui.res.stringResource(R.string.pulse_wallpaper_subtitle),
+            checked = PulseAccent.enabled,
+            onChange = { PulseAccent.set(it) },
+        )
+    }
     Group(
         stringResource(R.string.group_privacy_security),
         footer = if (lockOn) stringResource(R.string.app_lock_footer) else null,

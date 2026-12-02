@@ -136,7 +136,7 @@ fun Group(
 ) {
     Column(modifier.fillMaxWidth().padding(horizontal = if (padded) Gutter else 0.dp, vertical = 8.dp)) {
         if (title != null) {
-            CtrlSectionLabel(title, Modifier.padding(start = 4.dp, bottom = 8.dp))
+            CtrlSectionLabel(title, Modifier.padding(start = 16.dp, bottom = 8.dp))
         }
         Column(Modifier.fillMaxWidth().ctrlSurface()) {
             // The first row's divider is drawn off the top edge, so lines only sit between rows.
@@ -147,7 +147,7 @@ fun Group(
                 footer,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp),
+                modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 8.dp),
             )
         }
     }
