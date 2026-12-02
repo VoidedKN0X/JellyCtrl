@@ -1,5 +1,6 @@
 package com.vknxworks.jellyctrl.ui.settings
 
+import com.vknxworks.jellyctrl.ui.theme.pulseBackground
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -78,8 +79,9 @@ fun HomeLayoutScreen() {
     fun update(t: (AppSettings) -> AppSettings) { scope.launch { c.settings.update(t) } }
 
     Scaffold(
+        modifier = Modifier.pulseBackground(),
         contentWindowInsets = WindowInsets(0),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = { ScreenTopBar(stringResource(R.string.home_layout)) },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {

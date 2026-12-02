@@ -1,5 +1,6 @@
 package com.vknxworks.jellyctrl.ui.downloads
 
+import com.vknxworks.jellyctrl.ui.theme.pulseBackground
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -69,6 +70,8 @@ fun DownloadsScreen() {
     var confirmDelete by remember { mutableStateOf<DownloadEntry?>(null) }
 
     Scaffold(
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        modifier = Modifier.pulseBackground(),
         contentWindowInsets = WindowInsets(0),
         topBar = {
             ScreenTopBar(stringResource(R.string.downloads)) {

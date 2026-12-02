@@ -1,5 +1,6 @@
 package com.vknxworks.jellyctrl.ui.components
 
+import com.vknxworks.jellyctrl.ui.theme.pulseBackground
 import androidx.compose.ui.draw.shadow
 import com.vknxworks.jellyctrl.ui.theme.PulseColors
 import androidx.compose.animation.animateColorAsState
@@ -267,7 +268,7 @@ fun CtrlSubTopBar(
     Row(
         Modifier
             .fillMaxWidth()
-            .background(CtrlColors.Background)
+            .pulseBackground()
             .statusBarsPadding()
             .heightIn(min = 68.dp)
             .padding(start = Gutter, end = 8.dp, top = 8.dp, bottom = 8.dp),

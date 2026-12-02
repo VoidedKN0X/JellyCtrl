@@ -1,5 +1,6 @@
 package com.vknxworks.jellyctrl.ui.favorites
 
+import com.vknxworks.jellyctrl.ui.theme.pulseBackground
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -66,6 +67,8 @@ fun FavoritesScreen() {
         }.filter { it.second.isNotEmpty() }
     }
     Scaffold(
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        modifier = Modifier.pulseBackground(),
         contentWindowInsets = WindowInsets(0),
         topBar = { ScreenTopBar(stringResource(R.string.favourites)) },
     ) { padding ->

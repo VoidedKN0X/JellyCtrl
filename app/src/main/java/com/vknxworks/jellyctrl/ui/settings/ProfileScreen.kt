@@ -1,5 +1,6 @@
 package com.vknxworks.jellyctrl.ui.settings
 
+import com.vknxworks.jellyctrl.ui.theme.pulseBackground
 import com.vknxworks.jellyctrl.ui.components.CtrlButton
 import com.vknxworks.jellyctrl.ui.components.initials
 import com.vknxworks.jellyctrl.ui.theme.CtrlColors
@@ -324,8 +325,9 @@ fun AccountsScreen() {
     var signOut by remember { mutableStateOf<String?>(null) }
 
     Scaffold(
+        modifier = Modifier.pulseBackground(),
         contentWindowInsets = WindowInsets(0),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = { ScreenTopBar(stringResource(R.string.accounts_and_servers)) },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -398,8 +400,9 @@ fun QuickConnectApproveScreen() {
     }
 
     Scaffold(
+        modifier = Modifier.pulseBackground(),
         contentWindowInsets = WindowInsets(0),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = { ScreenTopBar(stringResource(R.string.sign_in_another_device)) },
     ) { padding ->
         Column(

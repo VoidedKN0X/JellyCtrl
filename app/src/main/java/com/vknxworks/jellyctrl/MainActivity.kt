@@ -39,8 +39,8 @@ private val SIGNAL_BACKGROUND_LIGHT = Color.rgb(0xF5, 0xF5, 0xF1)
 
 /** Bar style for the theme: light icons over the dark background, dark icons over the light one. */
 private fun signalBars(dark: Boolean): SystemBarStyle =
-    if (dark) SystemBarStyle.dark(SIGNAL_BACKGROUND_DARK)
-    else SystemBarStyle.light(SIGNAL_BACKGROUND_LIGHT, SIGNAL_BACKGROUND_DARK)
+    if (dark) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+    else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
 
 class MainActivity : ComponentActivity() {
 

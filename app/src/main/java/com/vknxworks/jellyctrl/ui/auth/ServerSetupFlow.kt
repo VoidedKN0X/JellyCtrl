@@ -1,5 +1,6 @@
 package com.vknxworks.jellyctrl.ui.auth
 
+import com.vknxworks.jellyctrl.ui.theme.pulseBackground
 import com.vknxworks.jellyctrl.ui.components.CtrlTextField
 import com.vknxworks.jellyctrl.ui.components.CtrlSectionLabel
 import com.vknxworks.jellyctrl.ui.components.CtrlWordmark
@@ -91,7 +92,7 @@ fun ServerSetupFlow(onDone: () -> Unit, onCancel: (() -> Unit)?) {
     }
 
     Box(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).systemBarsPadding().imePadding(),
+        Modifier.fillMaxSize().pulseBackground().systemBarsPadding().imePadding(),
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(

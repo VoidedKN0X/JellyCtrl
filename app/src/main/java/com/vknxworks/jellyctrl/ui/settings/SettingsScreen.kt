@@ -1,5 +1,6 @@
 package com.vknxworks.jellyctrl.ui.settings
 
+import com.vknxworks.jellyctrl.ui.theme.pulseBackground
 import com.vknxworks.jellyctrl.ui.theme.PulseAccent
 import android.widget.Toast
 import androidx.compose.material.icons.Icons
@@ -110,8 +111,9 @@ fun SettingsScreen() {
     fun JsonObject.flag(key: String, default: Boolean) = (this[key] as? JsonPrimitive)?.booleanOrNull ?: default
 
     Scaffold(
+        modifier = Modifier.pulseBackground(),
         contentWindowInsets = WindowInsets(0),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = { ScreenTopBar(stringResource(R.string.settings)) },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {

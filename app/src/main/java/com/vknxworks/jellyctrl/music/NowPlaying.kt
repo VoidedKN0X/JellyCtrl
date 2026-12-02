@@ -1,5 +1,6 @@
 package com.vknxworks.jellyctrl.music
 
+import com.vknxworks.jellyctrl.ui.theme.pulseBackground
 import com.vknxworks.jellyctrl.ui.components.CtrlIconSquare
 import com.vknxworks.jellyctrl.ui.components.CtrlSectionLabel
 import com.vknxworks.jellyctrl.ui.components.ctrlTopDivider
@@ -153,7 +154,7 @@ fun NowPlayingScreen() {
 
     ArtworkTint(seed) {
         BoxWithConstraints(
-            Modifier.fillMaxSize().background(CtrlColors.Background),
+            Modifier.fillMaxSize().pulseBackground(),
         ) {
             val wide = maxWidth > maxHeight && maxWidth >= 600.dp
             val player: @Composable (Modifier) -> Unit = { mod ->

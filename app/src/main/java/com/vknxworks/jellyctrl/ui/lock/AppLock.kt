@@ -1,5 +1,6 @@
 package com.vknxworks.jellyctrl.ui.lock
 
+import com.vknxworks.jellyctrl.ui.theme.pulseBackground
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.semantics.Role
@@ -366,7 +367,7 @@ fun lockLocked(lockSetting: Boolean, vault: LockVault): Boolean =
 @Composable
 fun LockWindow(content: @Composable () -> Unit) {
     // Opaque cover in the app's own window (also behind the system bars).
-    Surface(Modifier.fillMaxSize().clearAndSetSemantics { }, color = MaterialTheme.colorScheme.background) {}
+    Surface(Modifier.fillMaxSize().clearAndSetSemantics { }.pulseBackground(), color = androidx.compose.ui.graphics.Color.Transparent) {}
     androidx.compose.ui.window.Dialog(
         onDismissRequest = {},
         properties = androidx.compose.ui.window.DialogProperties(
@@ -466,7 +467,7 @@ private fun LegacyLockedScreen() {
     BackHandler { activity?.moveTaskToBack(true) }
     // No other app's floating window over the lock screen, and no reading it by apps that aren't accessibility tools.
     GuardedScreen(sensitive = true)
-    Surface(Modifier.fillMaxSize().blockTouches(), color = CtrlColors.Background) {
+    Surface(Modifier.fillMaxSize().blockTouches().pulseBackground(), color = androidx.compose.ui.graphics.Color.Transparent) {
         Box(Modifier.fillMaxSize().systemBarsPadding().padding(32.dp), contentAlignment = Alignment.Center) {
             Column(
                 Modifier.widthIn(max = 360.dp),
@@ -763,7 +764,7 @@ private fun PinPadScreen(
     val haptics = LocalHapticFeedback.current
     // No other app's floating window over the PIN pad, and no reading it by apps that aren't accessibility tools.
     GuardedScreen(sensitive = true)
-    Surface(Modifier.fillMaxSize().blockTouches(), color = CtrlColors.Background) {
+    Surface(Modifier.fillMaxSize().blockTouches().pulseBackground(), color = androidx.compose.ui.graphics.Color.Transparent) {
         Column(
             Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,

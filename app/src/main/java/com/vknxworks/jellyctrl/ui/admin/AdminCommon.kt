@@ -1,5 +1,6 @@
 package com.vknxworks.jellyctrl.ui.admin
 
+import com.vknxworks.jellyctrl.ui.theme.pulseBackground
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -92,11 +93,12 @@ fun AdminScaffold(
 ) {
     val nav = LocalNavigator.current
     Scaffold(
+        modifier = Modifier.pulseBackground(),
         contentWindowInsets = WindowInsets(0),
         topBar = {
             ScreenTopBar(title, actions = topActions)
         },
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         snackbarHost = { SnackbarHost(actions.snackbar) },
         floatingActionButton = floating,
     ) { padding ->

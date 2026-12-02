@@ -1,5 +1,6 @@
 package com.vknxworks.jellyctrl.ui.remote
 
+import com.vknxworks.jellyctrl.ui.theme.pulseBackground
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -94,8 +95,9 @@ fun RemoteScreen(adminView: Boolean = false) {
         }
     }
     Scaffold(
+        modifier = Modifier.pulseBackground(),
         contentWindowInsets = WindowInsets(0),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = { ScreenTopBar(if (adminView) stringResource(R.string.active_devices) else stringResource(R.string.control_another_device)) },
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {

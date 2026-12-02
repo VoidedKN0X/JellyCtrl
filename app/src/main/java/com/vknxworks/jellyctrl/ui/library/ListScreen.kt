@@ -1,5 +1,6 @@
 package com.vknxworks.jellyctrl.ui.library
 
+import com.vknxworks.jellyctrl.ui.theme.pulseBackground
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -63,6 +64,8 @@ fun ListScreen(route: ListRoute) {
     }
 
     Scaffold(
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        modifier = Modifier.pulseBackground(),
         contentWindowInsets = WindowInsets(0),
         topBar = { ScreenTopBar(route.title) },
     ) { padding ->

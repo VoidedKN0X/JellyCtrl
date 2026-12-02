@@ -1,5 +1,6 @@
 package com.vknxworks.jellyctrl.ui.library
 
+import com.vknxworks.jellyctrl.ui.theme.pulseBackground
 import com.vknxworks.jellyctrl.ui.theme.CtrlColors
 import com.vknxworks.jellyctrl.ui.theme.CtrlShapes
 import androidx.compose.foundation.border
@@ -138,10 +139,11 @@ fun LibraryScreen(route: LibraryRoute) {
     val canSortFilter = tab.kind == "items" || tab.kind == "playlists"
 
     Scaffold(
+        modifier = Modifier.pulseBackground(),
         contentWindowInsets = WindowInsets(0),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = {
-            Column(Modifier.background(MaterialTheme.colorScheme.background)) {
+            Column(Modifier.pulseBackground()) {
                 ScreenTopBar(route.name) {
                     if (canSortFilter) {
                         IconButton(onClick = {

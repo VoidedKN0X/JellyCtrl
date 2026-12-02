@@ -1,5 +1,6 @@
 package com.vknxworks.jellyctrl.ui.detail
 
+import com.vknxworks.jellyctrl.ui.theme.pulseBackground
 import com.vknxworks.jellyctrl.ui.components.CtrlIconSquare
 import com.vknxworks.jellyctrl.ui.components.CtrlSectionLabel
 import com.vknxworks.jellyctrl.ui.components.CtrlStatusDot
@@ -254,7 +255,7 @@ fun ItemDetailScreen(id: String) {
     val seed: androidx.compose.ui.graphics.Color? = null
 
     ArtworkTint(seed) {
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        Box(Modifier.fillMaxSize().pulseBackground()) {
             LoadContent(loader) { d -> DetailBody(d, client) { loader.reload(silent = true) } }
             CtrlIconSquare(
                 Icons.AutoMirrored.Outlined.ArrowBack,

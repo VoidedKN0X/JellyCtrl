@@ -1,5 +1,6 @@
 package com.vknxworks.jellyctrl.ui.livetv
 
+import com.vknxworks.jellyctrl.ui.theme.pulseBackground
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -90,6 +91,8 @@ fun LiveTvScreen() {
     val nav = LocalNavigator.current
     var tab by rememberSaveable { mutableStateOf(0) }
     Scaffold(
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        modifier = Modifier.pulseBackground(),
         contentWindowInsets = WindowInsets(0),
         topBar = {
             Column {
