@@ -293,7 +293,7 @@ private fun ResumeHeroCard(item: BaseItemDto, client: JellyfinClient) {
                 Modifier.size(56.dp).clip(CtrlShapes.MainButton).background(CtrlColors.Text).clickable(role = Role.Button) { nav.play(item) },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Filled.PlayArrow, stringResource(R.string.play), tint = CtrlColors.Accent, modifier = Modifier.size(28.dp))
+                Icon(Icons.Filled.PlayArrow, stringResource(R.string.play), tint = CtrlColors.Background, modifier = Modifier.size(28.dp))
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -304,7 +304,7 @@ private fun ResumeHeroCard(item: BaseItemDto, client: JellyfinClient) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            val sub = listOfNotNull(if (item.type == "Episode") item.name else null, left?.let { stringResource(R.string.home_x_left, it) }).joinToString(" · ")
+            val sub = listOfNotNull(if (item.type == "Episode") item.name else null, left).joinToString(" · ")
             if (sub.isNotBlank()) Text(sub, style = CtrlType.Mono, color = CtrlColors.Text.copy(alpha = 0.75f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         CtrlProgressBar({ progress }, color = CtrlColors.Text, trackColor = CtrlColors.Text.copy(alpha = 0.18f))

@@ -320,7 +320,6 @@ fun CtrlHeroCard(
     CompositionLocalProvider(LocalContentColor provides CtrlColors.Text) {
         Column(
             modifier
-                .clip(CtrlShapes.Hero)
                 .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
                 .padding(vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),

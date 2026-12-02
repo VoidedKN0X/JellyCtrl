@@ -367,7 +367,7 @@ fun lockLocked(lockSetting: Boolean, vault: LockVault): Boolean =
 @Composable
 fun LockWindow(content: @Composable () -> Unit) {
     // Opaque cover in the app's own window (also behind the system bars).
-    Surface(Modifier.fillMaxSize().clearAndSetSemantics { }.pulseBackground(), color = androidx.compose.ui.graphics.Color.Transparent) {}
+    Surface(Modifier.fillMaxSize().clearAndSetSemantics { }.pulseBackground(), color = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground) {}
     androidx.compose.ui.window.Dialog(
         onDismissRequest = {},
         properties = androidx.compose.ui.window.DialogProperties(
@@ -467,7 +467,7 @@ private fun LegacyLockedScreen() {
     BackHandler { activity?.moveTaskToBack(true) }
     // No other app's floating window over the lock screen, and no reading it by apps that aren't accessibility tools.
     GuardedScreen(sensitive = true)
-    Surface(Modifier.fillMaxSize().blockTouches().pulseBackground(), color = androidx.compose.ui.graphics.Color.Transparent) {
+    Surface(Modifier.fillMaxSize().blockTouches().pulseBackground(), color = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground) {
         Box(Modifier.fillMaxSize().systemBarsPadding().padding(32.dp), contentAlignment = Alignment.Center) {
             Column(
                 Modifier.widthIn(max = 360.dp),
@@ -764,7 +764,7 @@ private fun PinPadScreen(
     val haptics = LocalHapticFeedback.current
     // No other app's floating window over the PIN pad, and no reading it by apps that aren't accessibility tools.
     GuardedScreen(sensitive = true)
-    Surface(Modifier.fillMaxSize().blockTouches().pulseBackground(), color = androidx.compose.ui.graphics.Color.Transparent) {
+    Surface(Modifier.fillMaxSize().blockTouches().pulseBackground(), color = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground) {
         Column(
             Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,

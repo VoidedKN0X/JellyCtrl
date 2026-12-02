@@ -91,7 +91,7 @@ fun LiveTvScreen() {
     val nav = LocalNavigator.current
     var tab by rememberSaveable { mutableStateOf(0) }
     Scaffold(
-        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground,
         modifier = Modifier.pulseBackground(),
         contentWindowInsets = WindowInsets(0),
         topBar = {

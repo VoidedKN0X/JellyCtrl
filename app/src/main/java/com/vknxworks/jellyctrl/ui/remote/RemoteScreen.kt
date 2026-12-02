@@ -97,7 +97,7 @@ fun RemoteScreen(adminView: Boolean = false) {
     Scaffold(
         modifier = Modifier.pulseBackground(),
         contentWindowInsets = WindowInsets(0),
-        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground,
         topBar = { ScreenTopBar(if (adminView) stringResource(R.string.active_devices) else stringResource(R.string.control_another_device)) },
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {

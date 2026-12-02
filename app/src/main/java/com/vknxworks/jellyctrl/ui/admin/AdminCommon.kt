@@ -98,7 +98,7 @@ fun AdminScaffold(
         topBar = {
             ScreenTopBar(title, actions = topActions)
         },
-        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground,
         snackbarHost = { SnackbarHost(actions.snackbar) },
         floatingActionButton = floating,
     ) { padding ->
