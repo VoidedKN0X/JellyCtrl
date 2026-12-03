@@ -1,4 +1,9 @@
 package com.vknxworks.jellyctrl.ui.components
+import com.vknxworks.jellyctrl.ui.theme.glass
+import com.vknxworks.jellyctrl.ui.theme.islandToggle
+import com.vknxworks.jellyctrl.ui.theme.islandTrack
+import com.vknxworks.jellyctrl.ui.theme.islandBar
+import com.vknxworks.jellyctrl.ui.theme.islandInset
 
 import com.vknxworks.jellyctrl.ui.theme.pulseBackground
 import androidx.compose.ui.draw.shadow
@@ -302,9 +307,9 @@ fun CtrlCard(
 ) {
     Column(
         modifier
-            .ctrlSurface()
+            .glass()
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(padding),
+            .padding(padding).islandInset(padding),
         verticalArrangement = verticalArrangement,
         content = content,
     )
@@ -409,10 +414,10 @@ fun CtrlSwitch(
     enabled: Boolean = true,
 ) {
     val track by animateColorAsState(if (checked) CtrlColors.Accent else CtrlColors.SwitchTrackOff, label = "switch-track")
-    val knob by animateColorAsState(if (checked) CtrlColors.OnAccent else CtrlColors.SwitchKnobOff, label = "switch-knob")
-    val x by animateDpAsState(if (checked) 20.dp else 0.dp, label = "switch-x")
+    val knob by animateColorAsState(if (checked) Color.White else CtrlColors.SwitchKnobOff, label = "switch-knob")
+    val x by animateDpAsState(if (checked) 20.dp else 0.dp, animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = androidx.compose.animation.core.Spring.StiffnessMedium), label = "switch-x")
     val toggle = if (onCheckedChange != null) {
-        Modifier.toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
+        Modifier.toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = islandToggle(onCheckedChange))
     } else {
         // The surrounding row is the toggleable switch; this is only its picture.
         Modifier
@@ -428,7 +433,7 @@ fun CtrlSwitch(
             Modifier
                 .size(width = 52.dp, height = 32.dp)
                 .clip(RoundedCornerShape(percent = 50))
-                .background(track)
+                .islandTrack(checked, track)
                 .padding(4.dp),
         ) {
             Box(Modifier.offset(x = x).size(24.dp).clip(RoundedCornerShape(percent = 50)).background(knob))
@@ -660,7 +665,7 @@ fun CtrlBottomBar(
                 .shadow(24.dp, RoundedCornerShape(percent = 50), ambientColor = Color.Black.copy(alpha = 0.4f), spotColor = Color.Black.copy(alpha = 0.4f))
                 .height(60.dp)
                 .clip(RoundedCornerShape(percent = 50))
-                .background(PulseColors.Bar)
+                .islandBar()
                 .padding(horizontal = 6.dp)
                 .selectableGroup(),
             verticalAlignment = Alignment.CenterVertically,
@@ -674,7 +679,7 @@ fun CtrlBottomBar(
                         .height(48.dp)
                         .widthIn(min = 48.dp)
                         .clip(shape)
-                        .background(if (selected) PulseColors.Strong else Color.Transparent)
+                        .background(if (selected) PulseColors.TabFill else Color.Transparent)
                         .selectable(
                             selected = selected,
                             onClick = {
@@ -692,12 +697,12 @@ fun CtrlBottomBar(
                     Icon(
                         if (selected) item.selectedIcon else item.icon,
                         contentDescription = if (selected) null else item.label,
-                        tint = if (selected) PulseColors.OnStrong else CtrlColors.Muted,
+                        tint = if (selected) PulseColors.TabInk else CtrlColors.Muted,
                         modifier = Modifier.size(20.dp),
                     )
                     if (selected) {
                         Spacer(Modifier.width(8.dp))
-                        Text(item.label, style = MaterialTheme.typography.labelLarge, color = PulseColors.OnStrong, maxLines = 1)
+                        Text(item.label, style = MaterialTheme.typography.labelLarge, color = PulseColors.TabInk, maxLines = 1)
                     }
                 }
             }

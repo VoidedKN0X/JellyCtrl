@@ -1,4 +1,5 @@
 package com.vknxworks.jellyctrl.ui.components
+import com.vknxworks.jellyctrl.ui.theme.glass
 
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.vknxworks.jellyctrl.ui.theme.PulseColors
@@ -140,7 +141,7 @@ fun Group(
         if (title != null) {
             CtrlSectionLabel(title, Modifier.padding(start = 16.dp, bottom = 8.dp))
         }
-        Column(Modifier.fillMaxWidth().ctrlSurface()) {
+        Column(Modifier.fillMaxWidth().glass()) {
             // The first row's divider is drawn off the top edge, so lines only sit between rows.
             Column(Modifier.hideFirstDivider(), content = content)
         }

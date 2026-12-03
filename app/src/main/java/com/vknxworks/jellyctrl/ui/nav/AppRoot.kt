@@ -1,4 +1,6 @@
 package com.vknxworks.jellyctrl.ui.nav
+import com.vknxworks.jellyctrl.ui.theme.islandSource
+import com.vknxworks.jellyctrl.ui.theme.glass
 
 import com.vknxworks.jellyctrl.ui.theme.pulseBackground
 import com.vknxworks.jellyctrl.ui.theme.PulseStatusBar
@@ -350,7 +352,7 @@ private fun ProtectWindow(protect: Boolean) {
 
 @Composable
 private fun AppNavHost(navController: androidx.navigation.NavHostController) {
-    NavHost(navController, startDestination = HomeRoute) {
+    NavHost(navController, startDestination = HomeRoute, modifier = Modifier.islandSource()) {
         composable<HomeRoute> { HomeScreen() }
         composable<SearchRoute> { SearchScreen() }
         composable<FavoritesRoute> { FavoritesScreen() }
