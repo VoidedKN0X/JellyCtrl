@@ -1,4 +1,8 @@
 package com.vknxworks.jellyctrl.ui.detail
+import com.vknxworks.jellyctrl.data.api.playedMovieCount
+import androidx.compose.runtime.LaunchedEffect
+import com.vknxworks.jellyctrl.ui.theme.EggKind
+import com.vknxworks.jellyctrl.ui.theme.rememberEgg
 
 import com.vknxworks.jellyctrl.ui.theme.pulseBackground
 import com.vknxworks.jellyctrl.ui.components.CtrlIconSquare
@@ -516,6 +520,16 @@ private fun ActionsBlock(d: Detail, reload: () -> Unit) {
 
     // Shown straight away on tap; the server's answer (or an error) settles it.
     var played by remember(item.id, item.userData?.played) { mutableStateOf(item.userData?.played == true) }
+    // Easter egg: marking your 100th film as watched.
+    val egg = rememberEgg()
+    val popcorn = stringResource(R.string.egg_hundred_films)
+    var justWatched by remember { mutableStateOf(false) }
+    LaunchedEffect(justWatched) {
+        if (!justWatched) return@LaunchedEffect
+        justWatched = false
+        kotlinx.coroutines.delay(1000)
+        if (runCatching { c.api.playedMovieCount() }.getOrDefault(0) == 100) egg.fire(popcorn, EggKind.Confetti)
+    }
     var fav by remember(item.id, item.userData?.isFavorite) { mutableStateOf(item.userData?.isFavorite == true) }
     var busy by remember(item.id) { mutableStateOf(false) }
     val resumeMs = item.userData?.playbackPositionTicks?.ticksToMs() ?: 0L
@@ -611,6 +625,7 @@ private fun ActionsBlock(d: Detail, reload: () -> Unit) {
                 RoundAction(Icons.Outlined.Check, if (played) stringResource(R.string.watched) else stringResource(R.string.mark_watched), {
                     val target = !played
                     played = target
+                    if (target && item.type == "Movie") justWatched = true
                     toggle({ played = !target }) { c.api.setPlayed(item.id, target) }
                 }, active = played)
             }

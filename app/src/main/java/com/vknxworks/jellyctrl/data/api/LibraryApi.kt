@@ -177,6 +177,13 @@ suspend fun JellyfinClient.items(q: ItemQuery, startIndex: Int = 0, limit: Int =
         ),
     )
 
+/** How many films this user has watched (for the 100th film easter egg). */
+suspend fun JellyfinClient.playedMovieCount(): Int =
+    get<ItemsResult>(
+        "Items",
+        mapOf("userId" to requireUserId(), "includeItemTypes" to "Movie", "recursive" to true, "filters" to "IsPlayed", "limit" to 0, "enableTotalRecordCount" to true),
+    ).totalRecordCount
+
 /** The items with these ids, in the order asked for (GET /Items?ids=...); ids the user can't see are left out. */
 suspend fun JellyfinClient.itemsByIds(ids: List<String>): List<BaseItemDto> {
     if (ids.isEmpty()) return emptyList()
