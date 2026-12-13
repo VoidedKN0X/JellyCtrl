@@ -899,5 +899,5 @@
     <string name="island_reduce_transparency">Réduire la transparence</string>
     <string name="island_reduce_transparency_subtitle">Des panneaux pleins au lieu du verre, sans flou</string>
     <!-- Easter eggs -->
-    <string name="egg_hundred_films">Film numéro 100 ! 🍿</string>
+    <string name="egg_tenth_watch">Vu pour la 10e fois ! 🍿</string>
 </resources>

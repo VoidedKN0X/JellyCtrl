@@ -912,5 +912,5 @@
     <string name="island_reduce_transparency">Reduce transparency</string>
     <string name="island_reduce_transparency_subtitle">Solid panels instead of glass, nothing blurred</string>
     <!-- Easter eggs -->
-    <string name="egg_hundred_films">Film number 100! 🍿</string>
+    <string name="egg_tenth_watch">Watched for the 10th time! 🍿</string>
 </resources>

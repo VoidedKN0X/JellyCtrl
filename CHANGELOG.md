@@ -6,6 +6,12 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 
 ## Unreleased
 
+### Changed
+- **The hidden film easter egg no longer asks your server anything.** Before, every time you marked a film as watched, JellyCtrl quietly asked your Jellyfin server a second later how many films you had watched in total, just to see whether it was your 100th. That extra request is gone. The egg now uses what the film's page already shows: mark a film as watched for the 10th time (Jellyfin counts each time it's marked as watched or played to the end) and you get confetti with "Watched for the 10th time! 🍿". The "100th film" version is removed. In Dutch, French and German too.
+
+### Fixed
+- The old egg's background check could swallow the "stop" signal when you left the page during that second; that code is gone completely.
+
 ### Documentation
 - README: the Ctrl series table now lists DiagCtrl, the new offline phone test and report app. Docs only; the app itself is unchanged.
 
