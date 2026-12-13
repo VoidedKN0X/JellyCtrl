@@ -4,7 +4,9 @@ What changed in each JellyCtrl release. Every release on the [Releases page](htt
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
-## Unreleased
+## v0.17.1 (2026-12-13)
+
+Built and checked by CI only: nothing in this release had been run on a phone when it was published.
 
 ### Changed
 - **The hidden film easter egg no longer asks your server anything.** Before, every time you marked a film as watched, JellyCtrl quietly asked your Jellyfin server a second later how many films you had watched in total, just to see whether it was your 100th. That extra request is gone. The egg now uses what the film's page already shows: mark a film as watched for the 10th time (Jellyfin counts each time it's marked as watched or played to the end) and you get confetti with "Watched for the 10th time! 🍿". The "100th film" version is removed. In Dutch, French and German too.
