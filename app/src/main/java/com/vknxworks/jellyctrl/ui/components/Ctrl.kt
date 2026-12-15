@@ -1,4 +1,6 @@
 package com.vknxworks.jellyctrl.ui.components
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import com.vknxworks.jellyctrl.ui.theme.glass
 import com.vknxworks.jellyctrl.ui.theme.islandToggle
 import com.vknxworks.jellyctrl.ui.theme.islandTrack
@@ -674,8 +676,11 @@ fun CtrlBottomBar(
             items.forEachIndexed { i, item ->
                 val selected = i == selectedIndex
                 val shape = RoundedCornerShape(percent = 50)
+                // The selected tab's label gives way first (big fonts, display size, long translations): the other
+                // tabs keep their 48 dp and are never squeezed out of the bar.
+                var labelFits by remember(item.label) { mutableStateOf(true) }
                 Row(
-                    Modifier
+                    (if (selected) Modifier.weight(1f, fill = false) else Modifier)
                         .height(48.dp)
                         .widthIn(min = 48.dp)
                         .clip(shape)
@@ -700,9 +705,13 @@ fun CtrlBottomBar(
                         tint = if (selected) PulseColors.TabInk else CtrlColors.Muted,
                         modifier = Modifier.size(20.dp),
                     )
-                    if (selected) {
+                    // The label only when it fits whole (a cut-off label helps nobody); the tab keeps its name for TalkBack.
+                    if (selected && labelFits) {
                         Spacer(Modifier.width(8.dp))
-                        Text(item.label, style = MaterialTheme.typography.labelLarge, color = PulseColors.TabInk, maxLines = 1)
+                        Text(
+                            item.label, style = MaterialTheme.typography.labelLarge, color = PulseColors.TabInk, maxLines = 1, softWrap = false,
+                            overflow = TextOverflow.Clip, onTextLayout = { if (it.hasVisualOverflow) labelFits = false },
+                        )
                     }
                 }
             }

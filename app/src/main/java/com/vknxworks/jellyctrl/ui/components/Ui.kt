@@ -165,6 +165,7 @@ fun GroupRow(
     titleColor: Color = MaterialTheme.colorScheme.onSurface,
     showChevron: Boolean = false,
     onClick: (() -> Unit)? = null,
+    subtitleMaxLines: Int = 3,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     Row(
@@ -195,7 +196,7 @@ fun GroupRow(
                     subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 3,
+                    maxLines = subtitleMaxLines,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -213,7 +214,8 @@ fun GroupRow(
 fun GroupSwitch(title: String, subtitle: String? = null, checked: Boolean, icon: ImageVector? = null, onChange: (Boolean) -> Unit) {
     // The whole row toggles; the switch itself only shows the state, so TalkBack reads one switch.
     Box(Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onChange)) {
-        GroupRow(title, subtitle, icon) {
+        // A switch's explanation is read before turning it on or off: never cut short.
+        GroupRow(title, subtitle, icon, subtitleMaxLines = Int.MAX_VALUE) {
             CtrlSwitch(checked, onCheckedChange = null)
         }
     }

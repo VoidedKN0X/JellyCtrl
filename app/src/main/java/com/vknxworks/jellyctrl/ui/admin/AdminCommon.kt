@@ -1,4 +1,7 @@
 package com.vknxworks.jellyctrl.ui.admin
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDataType
+import androidx.compose.ui.autofill.ContentDataType
 
 import com.vknxworks.jellyctrl.ui.theme.pulseBackground
 import androidx.compose.foundation.clickable
@@ -221,7 +224,8 @@ private fun SecretField(key: String, value: String, onChange: (String) -> Unit) 
                 Icon(if (shown) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, if (shown) stringResource(R.string.hide) else stringResource(R.string.show))
             }
         },
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        // A server setting, not a login: other apps' autofill services shouldn't offer to save it.
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).semantics { contentDataType = ContentDataType.None },
     )
 }
 

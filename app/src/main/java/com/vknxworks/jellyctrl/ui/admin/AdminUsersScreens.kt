@@ -1,4 +1,7 @@
 package com.vknxworks.jellyctrl.ui.admin
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDataType
+import androidx.compose.ui.autofill.ContentDataType
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -76,6 +79,9 @@ import com.vknxworks.jellyctrl.ui.components.CtrlListItem
 
 
 /** Password keyboards don't learn or suggest what's typed. */
+// Another user's password, not yours: other apps' autofill services shouldn't offer to save it.
+private val NoAutofill = Modifier.semantics { contentDataType = ContentDataType.None }
+
 private val PasswordKeyboard = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false)
 
 @Composable
@@ -137,7 +143,7 @@ fun AdminUsersScreen() {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     CtrlTextField(name, { name = it }, label = { Text(stringResource(R.string.name)) }, singleLine = true)
                     CtrlTextField(pw, { pw = it }, label = { Text(stringResource(R.string.password_optional)) }, singleLine = true, visualTransformation = PasswordVisualTransformation(),
-                        keyboardOptions = PasswordKeyboard)
+                        keyboardOptions = PasswordKeyboard, modifier = NoAutofill)
                 }
             },
             confirmButton = {
@@ -241,7 +247,7 @@ fun AdminUserScreen(id: String) {
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     CtrlTextField(pw, { newPassword = it }, label = { Text(stringResource(R.string.new_password_blank_removes_it)) }, singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(), keyboardOptions = PasswordKeyboard)
+                        visualTransformation = PasswordVisualTransformation(), keyboardOptions = PasswordKeyboard, modifier = NoAutofill)
                     if (pw.isEmpty()) {
                         Text(
                             name?.let { stringResource(R.string.no_password_warning_x, it) } ?: stringResource(R.string.no_password_warning),
