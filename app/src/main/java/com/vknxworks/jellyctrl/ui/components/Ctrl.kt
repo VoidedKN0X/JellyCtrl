@@ -120,7 +120,7 @@ import com.vknxworks.jellyctrl.ui.theme.Gutter
 /** "JELLY/CTRL": JetBrains Mono, the slash in the accent colour. */
 @Composable
 fun CtrlWordmark(modifier: Modifier = Modifier, name: String = "JELLY") {
-    androidx.compose.material3.Text(name.lowercase().replaceFirstChar { it.uppercase() } + "Ctrl", modifier = modifier, style = androidx.compose.material3.MaterialTheme.typography.titleSmall, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+    androidx.compose.material3.Text(name.lowercase().replaceFirstChar { it.uppercase() } + "Ctrl", modifier = modifier, style = androidx.compose.material3.MaterialTheme.typography.titleSmall, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
 /** Mono section label, upper case and spaced out. */

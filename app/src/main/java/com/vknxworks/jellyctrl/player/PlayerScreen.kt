@@ -662,7 +662,7 @@ private fun UpNextCard(
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.up_next_in_x_s, remainingMs / 1000).uppercase(), color = CtrlColors.Accent, style = CtrlType.Label)
                 Text(title, color = Color.White, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                subtitle?.let { Text(it, color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall, maxLines = 1) }
+                subtitle?.let { Text(it, color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 Row {
                     TextButton(onClick = onPlay, contentPadding = PaddingValues(horizontal = 0.dp)) { Text(stringResource(R.string.play_now), color = CtrlColors.Accent) }
                     Spacer(Modifier.width(8.dp))
