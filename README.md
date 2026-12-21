@@ -57,14 +57,6 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks.
 
 If the Obtainium button doesn't open the app, add `https://github.com/VoidedKN0X/JellyCtrl` in Obtainium by hand.
 
-## Getting started
-
-1. Pick your server from the list, or enter its address.
-2. Sign in with your username and password, or tap **Sign in with a code instead** to use Quick Connect.
-3. Your libraries appear on the Home screen.
-
-Favourites, downloads, Live TV, remote control, **Settings**, accounts and the server dashboard are behind your profile picture at the top right.
-
 ## Is it safe to install?
 
 - **Open source.** All of JellyCtrl's code is in this repo, under the GPL-3.0 licence. Anyone can read it.
@@ -101,6 +93,14 @@ Android also lists a "dynamic receiver" permission (`DYNAMIC_RECEIVER_NOT_EXPORT
 
 See [Privacy](#privacy) for what JellyCtrl sends and to whom.
 
+## Getting started
+
+1. Pick your server from the list, or enter its address.
+2. Sign in with your username and password, or tap **Sign in with a code instead** to use Quick Connect.
+3. Your libraries appear on the Home screen.
+
+Favourites, downloads, Live TV, remote control, **Settings**, accounts and the server dashboard are behind your profile picture at the top right.
+
 ## App lock
 
 Turn it on under your profile picture › **Settings > Privacy and security > App lock**. It's off until you turn it on.
@@ -125,6 +125,10 @@ The sign-in screen, the Change password dialog, the server dashboard screens tha
 ## Privacy
 
 **Telemetry-free.** JellyCtrl has no analytics, crash reporting, usage stats or tracking of any kind. It only talks to your own Jellyfin server. While the app is open it also keeps a live connection (a WebSocket) to that same server, so the server can pass on remote-control commands and SyncPlay updates; your sign-in travels in a request header there, never in the address, and the connection closes when you leave or lock the app (it stays while music or a video is playing). Turn **Let other devices control this phone** off in Settings and the connection is only opened for Watch together. Neither the video nor the music player hands playback diagnostics to Android's media diagnostics service. Finding servers sends a short "where are you?" message on your own Wi-Fi network only, which Jellyfin servers there answer. Artwork comes through your server, never straight from sites like TMDB; trailers and links to sites like IMDb only open in your browser when you tap them. Subtitle search goes through your server too: its subtitle plugins (such as OpenSubtitles) do the searching, never JellyCtrl. **Open in ArrCtrl** only passes the title's TMDB or TVDB id, and only to ArrCtrl; **Request in SeerrCtrl** only passes its TMDB id, and only to SeerrCtrl. Downloads come from your own server too, and what you watch offline (how far you got, or "watched") is kept on the phone until it can be sent to that server. The list of what you downloaded (titles and details) and those offline positions are stored encrypted on the phone, with a key held by the phone's secure hardware; the downloaded media files themselves, their posters and subtitles are ordinary files in the app's own folder (named by a hash, not by title), because the players open them directly. If that key is ever lost, only the Downloads page is affected: it says "Can't open your downloads" (with **Try again** and **Start empty**) while browsing and streaming from your server carry on; nothing is deleted or written over, and nothing new can be downloaded until the list opens again or you start empty. Your password is never stored: JellyCtrl keeps only the access token your server gives it, encrypted on the phone (and with your app PIN while the app lock is on), and only sends it to that server.
+
+## Security
+
+Found a security problem? Please don't open a public issue: [report it privately](https://github.com/VoidedKN0X/JellyCtrl/security/advisories/new). [SECURITY.md](SECURITY.md) says what counts, which versions get fixes and how releases are built and protected.
 
 ## How JellyCtrl is made
 
