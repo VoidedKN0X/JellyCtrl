@@ -10,6 +10,15 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks.
 
 <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/VoidedKN0X/JellyCtrl"><img src=".github/assets/badge_obtainium.png" alt="Get it on Obtainium" height="80"></a> <a href="https://voidedkn0x.github.io/CtrlF-Droid/"><img src=".github/assets/badge_ctrlf-droid.png" alt="Get it from our F-Droid repo" height="80"></a>
 
+## Screenshots
+
+<p>
+<img src=".github/assets/screenshots/1-home.png" width="200" alt="Home">
+<img src=".github/assets/screenshots/2-series.png" width="200" alt="Series">
+<img src=".github/assets/screenshots/3-film.png" width="200" alt="Film">
+<img src=".github/assets/screenshots/4-movies.png" width="200" alt="Movies">
+</p>
+
 ## Features
 
 - **Plays almost anything directly**: Media3 player with an automatic mpv fallback for difficult formats and subtitles
