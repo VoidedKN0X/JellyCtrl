@@ -796,7 +796,6 @@
     <string name="subtitle_timing_none">In step with the video</string>
     <string name="subtitle_timing_later">%1$s s later</string>
     <string name="subtitle_timing_earlier">%1$s s earlier</string>
-    <string name="subtitle_timing_mpv_only">Works in the mpv player. Tap to switch to mpv for this video.</string>
     <string name="subtitle_timing_reset">Reset</string>
     <string name="subtitle_timing_hint">For this video only. Use it when subtitles show too early or too late.</string>
     <string name="audio_passthrough">Audio passthrough</string>
@@ -913,4 +912,6 @@
     <string name="island_reduce_transparency_subtitle">Solid panels instead of glass, nothing blurred</string>
     <!-- Easter eggs -->
     <string name="egg_tenth_watch">Watched for the 10th time! 🍿</string>
+    <string name="error_http_public">Plain HTTP is only for servers on your own network or VPN. %1$s is on the internet: use https:// instead.</string>
+    <string name="not_encrypted_public">Not encrypted, over the internet: anyone on the way can read your password and what you watch. Switch the server to HTTPS.</string>
 </resources>

@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.items
 import com.vknxworks.jellyctrl.ui.components.Group
 import com.vknxworks.jellyctrl.ui.components.GroupRow
 import com.vknxworks.jellyctrl.ui.components.RoundAction
+import com.vknxworks.jellyctrl.ui.components.RoundActionCell
 import com.vknxworks.jellyctrl.ui.components.SectionHeader
 import com.vknxworks.jellyctrl.ui.components.WhileOnScreen
 import com.vknxworks.jellyctrl.ui.theme.Gutter
@@ -154,9 +155,9 @@ fun AdminDashboardScreen() {
                         if (d.info.hasPendingRestart) Text(stringResource(R.string.restart_the_server_to_finish_applying), color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.bodyMedium)
                         if (d.info.hasUpdateAvailable) Text(stringResource(R.string.a_jellyfin_update_is_available), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
                         Row(horizontalArrangement = Arrangement.SpaceEvenly, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
-                            RoundAction(Icons.Outlined.Search, stringResource(R.string.scan_libraries), { actions.run(str(R.string.scanning_libraries)) { client.scanAllLibraries() } })
-                            if (d.info.canSelfRestart) RoundAction(Icons.Outlined.RestartAlt, stringResource(R.string.restart), { confirm = "restart" })
-                            RoundAction(Icons.Outlined.PowerSettingsNew, stringResource(R.string.shut_down), { confirm = "shutdown" })
+                            RoundActionCell(Icons.Outlined.Search, stringResource(R.string.scan_libraries), { actions.run(str(R.string.scanning_libraries)) { client.scanAllLibraries() } })
+                            if (d.info.canSelfRestart) RoundActionCell(Icons.Outlined.RestartAlt, stringResource(R.string.restart), { confirm = "restart" })
+                            RoundActionCell(Icons.Outlined.PowerSettingsNew, stringResource(R.string.shut_down), { confirm = "shutdown" })
                         }
                     }
                 }

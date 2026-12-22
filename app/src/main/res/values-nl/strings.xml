@@ -796,7 +796,6 @@
     <string name="subtitle_timing_none">Gelijk met de video</string>
     <string name="subtitle_timing_later">%1$s s later</string>
     <string name="subtitle_timing_earlier">%1$s s vroeger</string>
-    <string name="subtitle_timing_mpv_only">Werkt in de mpv-speler. Tik om voor deze video over te schakelen naar mpv.</string>
     <string name="subtitle_timing_reset">Terugzetten</string>
     <string name="subtitle_timing_hint">Alleen voor deze video. Gebruik het wanneer ondertitels te vroeg of te laat verschijnen.</string>
     <string name="audio_passthrough">Audio-passthrough</string>
@@ -913,4 +912,6 @@
     <string name="island_reduce_transparency_subtitle">Effen panelen in plaats van glas, niets wazig</string>
     <!-- Easter eggs -->
     <string name="egg_tenth_watch">Voor de 10e keer gezien! 🍿</string>
+    <string name="error_http_public">Gewone HTTP is alleen voor servers op je eigen netwerk of VPN. %1$s staat op het internet: gebruik https://.</string>
+    <string name="not_encrypted_public">Niet versleuteld, over het internet: iedereen onderweg kan je wachtwoord en wat je kijkt lezen. Zet de server op HTTPS.</string>
 </resources>

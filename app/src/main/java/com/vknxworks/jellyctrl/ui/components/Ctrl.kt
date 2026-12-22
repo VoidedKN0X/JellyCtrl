@@ -230,7 +230,7 @@ fun CtrlAvatarButton(modifier: Modifier = Modifier) {
     }
 }
 
-/** Up to two initials, e.g. "axel" -> "AX", "Axel Smith" -> "AS". */
+/** Up to two initials, e.g. "alice" -> "AL", "Alice Smith" -> "AS". */
 fun initials(name: String): String {
     val parts = name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
     return when {
@@ -661,7 +661,11 @@ fun CtrlBottomBar(
 ) {
     val haptics = LocalHapticFeedback.current
     // Pulse: a floating pill only as wide as its tabs, centred, translucent, with a soft shadow.
-    Box(modifier.fillMaxWidth().padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
+        // What is left for the selected tab's name: the bar's width less its padding, the other tabs and this tab's icon.
+        val labelStyle = MaterialTheme.typography.labelLarge
+        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+        val labelRoom = constraints.maxWidth - with(androidx.compose.ui.platform.LocalDensity.current) { (12 + (items.size - 1) * 50 + 36 + 20 + 14).dp.roundToPx() }
         Row(
             Modifier
                 .shadow(24.dp, RoundedCornerShape(percent = 50), ambientColor = Color.Black.copy(alpha = 0.4f), spotColor = Color.Black.copy(alpha = 0.4f))
@@ -678,7 +682,8 @@ fun CtrlBottomBar(
                 val shape = RoundedCornerShape(percent = 50)
                 // The selected tab's label gives way first (big fonts, display size, long translations): the other
                 // tabs keep their 48 dp and are never squeezed out of the bar.
-                var labelFits by remember(item.label) { mutableStateOf(true) }
+                // Measured each time, never remembered: a name that didn't fit once (while the bar was still settling) isn't lost.
+                val labelFits = !selected || measurer.measure(item.label, labelStyle, maxLines = 1, softWrap = false).size.width <= labelRoom
                 Row(
                     (if (selected) Modifier.weight(1f, fill = false) else Modifier)
                         .height(48.dp)
@@ -710,7 +715,7 @@ fun CtrlBottomBar(
                         Spacer(Modifier.width(8.dp))
                         Text(
                             item.label, style = MaterialTheme.typography.labelLarge, color = PulseColors.TabInk, maxLines = 1, softWrap = false,
-                            overflow = TextOverflow.Clip, onTextLayout = { if (it.hasVisualOverflow) labelFits = false },
+                            overflow = TextOverflow.Clip,
                         )
                     }
                 }

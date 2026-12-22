@@ -188,7 +188,9 @@ fun HomeScreen() {
                 return@LoadContent
             }
             Box(Modifier.fillMaxSize()) {
-                LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp + LocalBottomClearance.current)) {
+                val list = androidx.compose.foundation.lazy.rememberLazyListState()
+                com.vknxworks.jellyctrl.ui.nav.ScrollToTopOnReselect(com.vknxworks.jellyctrl.ui.nav.HomeRoute, list)
+                LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = 32.dp + LocalBottomClearance.current)) {
                     item("topbar") { TopActions(Modifier.statusBarsPadding()) }
                     val today = java.time.LocalDate.now()
                     sections.forEach { section ->

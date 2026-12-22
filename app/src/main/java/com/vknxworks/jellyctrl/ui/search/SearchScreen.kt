@@ -132,12 +132,15 @@ fun SearchScreen() {
             modifier = Modifier.fillMaxWidth().padding(horizontal = Gutter, vertical = 4.dp).focusRequester(focus),
         )
         val r = results
+        // Tapping the Search tab again: back to the first results (what was typed stays).
+        val resultList = androidx.compose.foundation.lazy.rememberLazyListState()
+        com.vknxworks.jellyctrl.ui.nav.ScrollToTopOnReselect(com.vknxworks.jellyctrl.ui.nav.SearchRoute, resultList)
         when {
             loading && r == null -> LoadingView()
             error != null -> MessageView(Icons.Outlined.SearchOff, stringResource(R.string.search_didn_t_work), error)
             r == null -> MessageView(Icons.Outlined.Search, stringResource(R.string.find_anything_on_your_server), stringResource(R.string.start_typing_a_title_actor_artist))
             r.isEmpty() -> MessageView(Icons.Outlined.SearchOff, stringResource(R.string.no_matches), stringResource(R.string.nothing_on_your_server_matches_x, query.trim()))
-            else -> LazyColumn(contentPadding = PaddingValues(bottom = 24.dp + LocalBottomClearance.current)) {
+            else -> LazyColumn(state = resultList, contentPadding = PaddingValues(bottom = 24.dp + LocalBottomClearance.current)) {
                 items(r, key = { it.first }) { (label, items) ->
                     ItemRow(label, items, client, nav::openItem, landscape = items.firstOrNull()?.type in setOf("Episode", "Video"), onLongItem = { menuItem = it })
                 }

@@ -1,5 +1,6 @@
 package com.vknxworks.jellyctrl.ui.auth
 
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -87,17 +88,32 @@ class ServerSetupViewModel(private val c: AppContainer) : ViewModel() {
         if (explicit) {
             // An http:// address the user typed (or picked from discovery) is their choice; the sign-in
             // step shows the "Not encrypted" warning before any password is sent.
-            if (raw.startsWith("http://", true)) c.sessions.approveCleartext(raw)
+            if (raw.startsWith("http://", true)) {
+                if (refusePublicHttp(raw)) return
+                c.sessions.approveCleartext(raw)
+            }
             probe(listOf(raw))
         } else {
             probe(listOf("https://$raw"), offerHttpFor = raw)
         }
     }
 
+    /**
+     * Plain HTTP only to an address on your own network (or VPN): over the internet the password would be readable
+     * on the way. True (with the reason shown) when [url] is refused. Servers added before this rule keep working.
+     */
+    private fun refusePublicHttp(url: String): Boolean {
+        val host = url.toHttpUrlOrNull()?.host ?: return false
+        if (com.vknxworks.jellyctrl.data.api.PrivateHosts.isPrivateHost(host)) return false
+        error = str(R.string.error_http_public, host)
+        return true
+    }
+
     /** The user confirmed they want to use the server over plain HTTP. */
     fun acceptHttpFallback() {
         val raw = httpFallbackFor ?: return
         httpFallbackFor = null
+        if (refusePublicHttp("http://$raw")) return
         val candidates = buildList {
             add("http://$raw")
             if (!raw.substringAfter("]").contains(':')) add("http://$raw:8096")
@@ -134,7 +150,10 @@ class ServerSetupViewModel(private val c: AppContainer) : ViewModel() {
             val err = lastError
             // Never downgrade after a certificate/TLS failure: that's exactly what an attacker would cause.
             val tlsProblem = generateSequence(err) { it.cause }.any { it is javax.net.ssl.SSLException || it is java.security.cert.CertificateException }
-            if (offerHttpFor != null && !tlsProblem && err is java.io.IOException && err !is com.vknxworks.jellyctrl.data.api.ApiException && err !is java.net.UnknownHostException) {
+            // Plain HTTP is only offered for an address on your own network.
+            val httpPossible = offerHttpFor != null &&
+                com.vknxworks.jellyctrl.data.api.PrivateHosts.isPrivateHost("http://$offerHttpFor".toHttpUrlOrNull()?.host.orEmpty())
+            if (httpPossible && !tlsProblem && err is java.io.IOException && err !is com.vknxworks.jellyctrl.data.api.ApiException && err !is java.net.UnknownHostException) {
                 httpFallbackFor = offerHttpFor
             } else {
                 error = err?.friendlyMessage() ?: str(R.string.couldn_t_connect)

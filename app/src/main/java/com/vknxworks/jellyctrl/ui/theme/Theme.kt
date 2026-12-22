@@ -269,7 +269,7 @@ fun JellyCtrlTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable (
     androidx.compose.runtime.remember(pulseContext.resources.configuration) { PulseAccent.load(pulseContext); 0 }
     val palette = if (dark) CtrlColors.Dark else CtrlColors.Light
     CompositionLocalProvider(LocalCtrlColors provides palette) {
-        MaterialTheme(colorScheme = if (dark) SignalDark else SignalLight, typography = SignalTypography, shapes = SignalShapes, content = content)
+        MaterialTheme(colorScheme = if (dark) SignalDark else SignalLight, typography = SignalTypography, shapes = SignalShapes, content = { NoKeyboardLearning(content) })
     }
 }
 

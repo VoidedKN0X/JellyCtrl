@@ -787,7 +787,6 @@
     <string name="subtitle_timing_none">Synchronisés avec la vidéo</string>
     <string name="subtitle_timing_later">%1$s s plus tard</string>
     <string name="subtitle_timing_earlier">%1$s s plus tôt</string>
-    <string name="subtitle_timing_mpv_only">Fonctionne avec le lecteur mpv. Appuyez pour passer à mpv pour cette vidéo.</string>
     <string name="subtitle_timing_reset">Réinitialiser</string>
     <string name="subtitle_timing_hint">Pour cette vidéo uniquement. Utilisez-le quand les sous-titres s\'affichent trop tôt ou trop tard.</string>
     <string name="audio_passthrough">Audio passthrough</string>
@@ -900,4 +899,6 @@
     <string name="island_reduce_transparency_subtitle">Des panneaux pleins au lieu du verre, sans flou</string>
     <!-- Easter eggs -->
     <string name="egg_tenth_watch">Vu pour la 10e fois ! 🍿</string>
+    <string name="error_http_public">Le HTTP simple est réservé aux serveurs de votre propre réseau ou VPN. %1$s est sur Internet : utilisez https://.</string>
+    <string name="not_encrypted_public">Non chiffré, via Internet : n\'importe qui sur le trajet peut lire votre mot de passe et ce que vous regardez. Passez le serveur en HTTPS.</string>
 </resources>

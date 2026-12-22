@@ -771,14 +771,6 @@ private fun SubtitleLook(vm: PlayerViewModel, onDismiss: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 10.dp),
             )
-        } else {
-            // Media3 can't move subtitle timing; mpv can.
-            GroupRow(
-                stringResource(R.string.subtitle_timing),
-                stringResource(R.string.subtitle_timing_mpv_only),
-                icon = Icons.Outlined.Timer,
-                onClick = { vm.switchEngine(); onDismiss() },
-            )
         }
         Text(
             stringResource(R.string.subtitle_look_footer),

@@ -316,12 +316,21 @@ fun RoundAction(
         Spacer(Modifier.height(6.dp))
         Text(
             label,
-            style = MaterialTheme.typography.labelMedium,
+            // A long word that has to break ("Heruntergeladen" in a quarter of the row) breaks at a syllable, with a hyphen.
+            style = MaterialTheme.typography.labelMedium.copy(hyphens = androidx.compose.ui.text.style.Hyphens.Auto),
             color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1, overflow = TextOverflow.Ellipsis,
+            maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
     }
 }
+
+/**
+ * A [RoundAction] in a row of them: every action gets the same share of the row, so a long name (German, French,
+ * large text) goes onto a second line instead of pushing the last action out of the row.
+ */
+@Composable
+fun androidx.compose.foundation.layout.RowScope.RoundActionCell(icon: ImageVector, label: String, onClick: () -> Unit, active: Boolean = false) =
+    RoundAction(icon, label, onClick, active, Modifier.weight(1f))
 
 // ---------- Text helpers ----------
 

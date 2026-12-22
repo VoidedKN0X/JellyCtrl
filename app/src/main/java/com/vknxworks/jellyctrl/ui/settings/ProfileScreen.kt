@@ -1,5 +1,6 @@
 package com.vknxworks.jellyctrl.ui.settings
 
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import com.vknxworks.jellyctrl.ui.theme.pulseBackground
 import com.vknxworks.jellyctrl.ui.components.CtrlButton
 import com.vknxworks.jellyctrl.ui.components.initials
@@ -165,7 +166,10 @@ fun ProfileScreen() {
                     )
                     if (acc?.serverUrl?.startsWith("http://", true) == true) {
                         Text(
-                            stringResource(R.string.not_encrypted_http),
+                            // An account from before plain HTTP was limited to your own network still works, with a clear warning.
+                            stringResource(
+                                if (com.vknxworks.jellyctrl.data.api.PrivateHosts.isPrivateHost(acc.serverUrl.toHttpUrlOrNull()?.host.orEmpty())) R.string.not_encrypted_http else R.string.not_encrypted_public,
+                            ),
                             style = CtrlType.Mono,
                             color = MaterialTheme.colorScheme.error,
                         )

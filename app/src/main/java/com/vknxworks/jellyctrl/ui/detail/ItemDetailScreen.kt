@@ -137,6 +137,7 @@ import com.vknxworks.jellyctrl.ui.components.LoadingView
 import com.vknxworks.jellyctrl.ui.components.MetaRow
 import com.vknxworks.jellyctrl.ui.components.PillButton
 import com.vknxworks.jellyctrl.ui.components.RoundAction
+import com.vknxworks.jellyctrl.ui.components.RoundActionCell
 import com.vknxworks.jellyctrl.ui.components.SectionHeader
 import com.vknxworks.jellyctrl.ui.components.backdropImage
 import com.vknxworks.jellyctrl.ui.components.downloadItemWith
@@ -504,16 +505,28 @@ private fun ActionsBlock(d: Detail, reload: () -> Unit) {
     var subSearch by remember { mutableStateOf(false) }
 
     val sources = item.mediaSources
-    var source by remember(item.id) { mutableStateOf(sources.firstOrNull()) }
+    // The chosen version, audio and subtitles survive turning the phone and a change of language or text size:
+    // kept as plain ids ("-1" = subtitles off), valid for the version they were chosen for.
+    var keptSource by androidx.compose.runtime.saveable.rememberSaveable(item.id) { mutableStateOf<String?>(null) }
+    var keptAudio by androidx.compose.runtime.saveable.rememberSaveable(item.id) { mutableStateOf<Int?>(null) }
+    var keptSub by androidx.compose.runtime.saveable.rememberSaveable(item.id) { mutableStateOf<Int?>(null) }
+    var source by remember(item.id) { mutableStateOf(sources.firstOrNull { it.id == keptSource } ?: sources.firstOrNull()) }
     // After a reload (a subtitle was just downloaded) the chosen version's streams come from the fresh item.
     val streams = (sources.firstOrNull { it.id == source?.id } ?: source)?.mediaStreams ?: item.mediaStreams
     val audioStreams = streams.filter { it.type == "Audio" }
     val subStreams = streams.filter { it.type == "Subtitle" }
     var audio by remember(item.id, source?.id) {
-        mutableStateOf(audioStreams.firstOrNull { it.index == source?.defaultAudioStreamIndex } ?: audioStreams.firstOrNull())
+        val kept = keptAudio.takeIf { keptSource == source?.id }
+        mutableStateOf(audioStreams.firstOrNull { it.index == (kept ?: source?.defaultAudioStreamIndex) } ?: audioStreams.firstOrNull())
     }
     var sub by remember(item.id, source?.id) {
-        mutableStateOf(subStreams.firstOrNull { it.index == source?.defaultSubtitleStreamIndex })
+        val kept = keptSub.takeIf { keptSource == source?.id }
+        mutableStateOf(subStreams.firstOrNull { it.index == (kept ?: source?.defaultSubtitleStreamIndex) })
+    }
+    androidx.compose.runtime.SideEffect {
+        keptSource = source?.id
+        keptAudio = audio?.index
+        keptSub = sub?.index ?: -1
     }
 
     // Shown straight away on tap; the server's answer (or an error) settles it.
@@ -613,14 +626,14 @@ private fun ActionsBlock(d: Detail, reload: () -> Unit) {
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             if (item.type != "Person") {
-                RoundAction(Icons.Outlined.Check, if (played) stringResource(R.string.watched) else stringResource(R.string.mark_watched), {
+                RoundActionCell(Icons.Outlined.Check, if (played) stringResource(R.string.watched) else stringResource(R.string.mark_watched), {
                     val target = !played
                     played = target
                     if (WatchEgg.fires(item.type, target, item.userData?.playCount ?: 0)) egg.fire(popcorn, EggKind.Confetti)
                     toggle({ played = !target }) { c.api.setPlayed(item.id, target) }
                 }, active = played)
             }
-            RoundAction(
+            RoundActionCell(
                 if (fav) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
                 stringResource(R.string.favourite),
                 {
@@ -631,7 +644,7 @@ private fun ActionsBlock(d: Detail, reload: () -> Unit) {
                 active = fav,
             )
             if ((isVideo && item.canDownload) || item.type in setOf("Season", "Series", "MusicAlbum")) {
-                RoundAction(
+                RoundActionCell(
                     if (dl?.status == DownloadStatus.DONE) Icons.Outlined.DownloadDone else Icons.Outlined.Download,
                     when (dl?.status) {
                         DownloadStatus.DONE -> stringResource(R.string.downloaded)
@@ -643,11 +656,11 @@ private fun ActionsBlock(d: Detail, reload: () -> Unit) {
                 )
             }
             if (item.remoteTrailers.isNotEmpty()) {
-                RoundAction(Icons.Outlined.Movie, stringResource(R.string.trailer), {
+                RoundActionCell(Icons.Outlined.Movie, stringResource(R.string.trailer), {
                     item.remoteTrailers.firstOrNull()?.url?.let { openWebLink(context, it) }
                 })
             }
-            RoundAction(Icons.Outlined.MoreHoriz, stringResource(R.string.more), { more = true })
+            RoundActionCell(Icons.Outlined.MoreHoriz, stringResource(R.string.more), { more = true })
         }
 
         if (isVideo && source != null && (audioStreams.size > 1 || subStreams.isNotEmpty() || sources.size > 1 || canSearchSubs)) {

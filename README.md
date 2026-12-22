@@ -16,7 +16,7 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks.
 - **Home screen** with Continue watching, Next up, upcoming episodes and the latest from each library; you choose which rows show and their order
 - **Skip intro, recap and credits**, next-episode autoplay and scrubbing previews
 - **Chapter skipping** (previous and next chapter, and a chapter list) and a **sleep timer** in the video player
-- **Subtitle size and colour** in both players, and subtitle timing (earlier or later) in mpv
+- **Subtitle size and colour** and subtitle timing (earlier or later) in both players
 - **Audio passthrough** (optional) of Dolby and DTS sound to a TV, receiver or soundbar over HDMI or USB
 - **Search and download subtitles** from the player or the title page with your server's subtitle plugins (such as OpenSubtitles); they load straight into what you're watching
 - **Music** with background playback, queue, shuffle and synced lyrics
@@ -95,11 +95,13 @@ See [Privacy](#privacy) for what JellyCtrl sends and to whom.
 
 ## Getting started
 
-1. Pick your server from the list, or enter its address.
+1. Pick your server from the list, or enter its address. An `http://` address is accepted for a server on your own network or VPN; for a server on the internet use `https://`, so your password isn't readable on the way.
 2. Sign in with your username and password, or tap **Sign in with a code instead** to use Quick Connect.
 3. Your libraries appear on the Home screen.
 
 Favourites, downloads, Live TV, remote control, **Settings**, accounts and the server dashboard are behind your profile picture at the top right.
+
+Tap the tab you are on (Home, Search or Library) to go back to the top of its page.
 
 ## App lock
 

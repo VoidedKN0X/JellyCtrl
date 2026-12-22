@@ -175,7 +175,7 @@ fun AdminPluginsScreen() {
 
     AdminScaffold(
         stringResource(R.string.plugins), actions, loader.refreshing, { loader.reload(silent = true) },
-        floating = { ExtendedFloatingActionButton(shape = com.vknxworks.jellyctrl.ui.theme.CtrlShapes.MainButton, containerColor = com.vknxworks.jellyctrl.ui.theme.CtrlColors.Accent, contentColor = com.vknxworks.jellyctrl.ui.theme.CtrlColors.OnAccent, elevation = androidx.compose.material3.FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp), onClick = { nav.navigate(AdminCatalogRoute) }, icon = { Icon(Icons.Outlined.Store, null) }, text = { Text(stringResource(R.string.get_plugins)) }) },
+        floating = { ExtendedFloatingActionButton(shape = com.vknxworks.jellyctrl.ui.theme.CtrlShapes.MainButton, containerColor = com.vknxworks.jellyctrl.ui.theme.CtrlColors.Accent, contentColor = com.vknxworks.jellyctrl.ui.theme.CtrlColors.OnAccent, elevation = androidx.compose.material3.FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp), onClick = { nav.navigate(AdminCatalogRoute) }, icon = { Icon(Icons.Outlined.Store, stringResource(R.string.get_plugins)) }, text = { Text(stringResource(R.string.get_plugins)) }) },
     ) {
         LoadContent(loader) { plugins ->
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
@@ -456,7 +456,7 @@ fun AdminKeysScreen() {
     var revoking by remember { mutableStateOf<com.vknxworks.jellyctrl.data.api.AuthenticationInfo?>(null) }
     AdminScaffold(
         stringResource(R.string.api_keys), actions, loader.refreshing, { loader.reload(silent = true) },
-        floating = { ExtendedFloatingActionButton(shape = com.vknxworks.jellyctrl.ui.theme.CtrlShapes.MainButton, containerColor = com.vknxworks.jellyctrl.ui.theme.CtrlColors.Accent, contentColor = com.vknxworks.jellyctrl.ui.theme.CtrlColors.OnAccent, elevation = androidx.compose.material3.FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp), onClick = { creating = true }, icon = { Icon(Icons.Outlined.Add, null) }, text = { Text(stringResource(R.string.new_key)) }) },
+        floating = { ExtendedFloatingActionButton(shape = com.vknxworks.jellyctrl.ui.theme.CtrlShapes.MainButton, containerColor = com.vknxworks.jellyctrl.ui.theme.CtrlColors.Accent, contentColor = com.vknxworks.jellyctrl.ui.theme.CtrlColors.OnAccent, elevation = androidx.compose.material3.FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp), onClick = { creating = true }, icon = { Icon(Icons.Outlined.Add, stringResource(R.string.new_key)) }, text = { Text(stringResource(R.string.new_key)) }) },
     ) {
         LoadContent(loader) { keys ->
             if (keys.isEmpty()) {
@@ -471,10 +471,8 @@ fun AdminKeysScreen() {
                         trailingContent = {
                             Row {
                                 IconButton(onClick = {
-                                    val clip = ClipData.newPlainText(str(R.string.api_key), k.accessToken).apply {
-                                        description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
-                                    }
-                                    (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clip)
+                                    // An API key is a password for the whole server: off the clipboard again after a minute.
+                                    com.vknxworks.jellyctrl.ui.components.SecretClipboard.copy(context, k.accessToken)
                                 }) { Icon(Icons.Outlined.ContentCopy, stringResource(R.string.copy_key)) }
                                 IconButton(onClick = { revoking = k }) { Icon(Icons.Outlined.Delete, stringResource(R.string.revoke)) }
                             }

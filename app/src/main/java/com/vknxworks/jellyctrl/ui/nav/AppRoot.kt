@@ -51,6 +51,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -226,6 +227,11 @@ private fun MainScaffold() {
     }
 
     fun selectTab(i: Int) {
+        // The tab that is already showing: back to the top of its page.
+        if (i == selectedIndex) {
+            TabReselect.fire(topDestinations[i].route)
+            return
+        }
         navController.navigate(topDestinations[i].route) {
             popUpTo(navController.graph.findStartDestination().id) { saveState = true }
             launchSingleTop = true
@@ -233,6 +239,9 @@ private fun MainScaffold() {
         }
     }
 
+    // One navigation host that moves between the two layouts below: turning the phone (side rail from 600 dp)
+    // keeps every page, its scroll position and what was typed.
+    val host = remember(navController) { movableContentOf { AppNavHost(navController) } }
     CompositionLocalProvider(LocalNavigator provides navigator) {
         BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).pulseGlow(LocalCtrlColors.current.isDark).windowInsetsPadding(sideInsets())) {
             if (maxWidth >= 600.dp) {
@@ -249,7 +258,7 @@ private fun MainScaffold() {
                                 selected = selected,
                                 onClick = { selectTab(i) },
                                 icon = { Icon(if (selected) top.item.selectedIcon else top.item.icon, contentDescription = top.item.label) },
-                                label = { Text(top.item.label) },
+                                label = { Text(top.item.label, Modifier.padding(horizontal = 8.dp), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
                                 colors = NavigationRailItemDefaults.colors(
                                     selectedIconColor = CtrlColors.OnAccent,
                                     selectedTextColor = CtrlColors.Text,
@@ -262,7 +271,7 @@ private fun MainScaffold() {
                         Spacer(Modifier.weight(1f))
                     }
                     Column(Modifier.weight(1f).fillMaxHeight()) {
-                        Box(Modifier.weight(1f).fillMaxWidth()) { AppNavHost(navController) }
+                        Box(Modifier.weight(1f).fillMaxWidth()) { host() }
                         if (!onNowPlaying) {
                             Box(Modifier.navigationBarsPadding()) { MiniPlayer(onOpen = { navigator.navigate(NowPlayingRoute) }) }
                         }
@@ -270,7 +279,7 @@ private fun MainScaffold() {
                 }
             } else {
                 PhoneLayout(
-                    navController = navController,
+                    host = host,
                     showTabs = selectedIndex >= 0,
                     showMiniPlayer = !onNowPlaying,
                     selectedIndex = selectedIndex,
@@ -289,7 +298,7 @@ private fun MainScaffold() {
  */
 @Composable
 private fun PhoneLayout(
-    navController: androidx.navigation.NavHostController,
+    host: @Composable () -> Unit,
     showTabs: Boolean,
     showMiniPlayer: Boolean,
     selectedIndex: Int,
@@ -308,7 +317,7 @@ private fun PhoneLayout(
                     .fillMaxSize()
                     .then(if (showTabs) Modifier else Modifier.padding(bottom = overlayHeight)),
             ) {
-                AppNavHost(navController)
+                host()
             }
             Column(
                 Modifier

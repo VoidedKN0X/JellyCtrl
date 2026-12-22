@@ -4,6 +4,32 @@ What changed in each JellyCtrl release. Every release on the [Releases page](htt
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.18.0 (2026-12-22)
+
+Checked on a phone (Android 16) against a stand-in for a Jellyfin server with a made-up library: the update from 0.17.3 while signed in and with a download; Home, Search, Library, a film's page and the video player in dark and light, in the four languages, at large text and sideways; start-up, memory and scrolling measured against 0.17.3 (no slower: start 330-377 ms, nothing running in the background).
+
+### New
+- **Subtitle timing in the standard player.** Subtitles that show too early or too late can now be moved (in steps of 0.1 and 0.5 s) without switching to mpv: Audio and subtitles → Subtitle timing. It works for subtitles inside the file and for separate subtitle files, for this video only.
+- **Tap the tab you are on to go back to the top.** Home, Search (what you typed stays) and Library scroll back to the top; in the side bar too.
+
+### Changed
+- **Plain HTTP only on your own network.** A new server on an `http://` address is accepted only when it is on your home network or VPN; for a server on the internet JellyCtrl now asks for `https://` and says why. A server you added earlier keeps working, with a clear warning under its name.
+- **Copied API keys leave the clipboard after a minute** (Server dashboard → API keys), and are marked as sensitive so the keyboard doesn't show them.
+- **The keyboard is asked not to learn what you type** in JellyCtrl (searches, addresses, names), as in the other Ctrl apps.
+- **Smaller download**, by leaving out the libraries' texts in languages the app does not have.
+
+### Fixed
+- **Turning the phone keeps the page as it was.** Sideways the app switches to the side bar, and every page started over: lists jumped to the top and text you were typing was gone.
+- **Every action stays in its row.** On a film's page and on the server dashboard the last button ("More", "Shut down") was squeezed out in German and French or at large text; the buttons now share the row equally and a long name goes onto a second line.
+- **The audio and subtitles you picked on a film's page** are kept when you turn the phone or change the text size.
+- **Library cards name their kind in your language** ("Shows", "Collections") instead of the server's own word ("TVSHOWS", "BOXSETS").
+- **The name of the selected tab** no longer disappears for good after it didn't fit once (large text, rotating the phone).
+- **Side bar (sideways and tablets):** tab names have room at the sides.
+
+### Security
+- Release builds are now also signed with APK signature scheme v3 (same key; updates install as before), and every build checks its permission list, its libraries against known vulnerabilities, and that nothing is written to the system log.
+- A library used by the video player (Guava) was raised to a release without a known flaw.
+
 ## v0.17.3 (2026-12-16)
 
 Checked on a phone (Android 17) against Jellyfin's public demo server: signing in, the three tabs, Back, large text and landscape.

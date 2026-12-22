@@ -70,8 +70,11 @@ fun LibrariesScreen() {
 
     PullToRefreshBox(loader.refreshing, onRefresh = { loader.reload(silent = true) }, modifier = Modifier.fillMaxSize().statusBarsPadding()) {
         LoadContent(loader) { views ->
+            val grid = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+            com.vknxworks.jellyctrl.ui.nav.ScrollToTopOnReselect(com.vknxworks.jellyctrl.ui.nav.LibrariesRoute, grid)
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(300.dp),
+                state = grid,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = Gutter, end = Gutter, bottom = 32.dp + LocalBottomClearance.current),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -114,7 +117,7 @@ fun LibrariesScreen() {
                             )
                         )
                         Column(Modifier.align(Alignment.BottomStart).padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            v.collectionType?.let { CtrlSectionLabel(it, color = CtrlColors.Muted) }
+                            libraryKindLabel(v.collectionType)?.let { CtrlSectionLabel(it, color = CtrlColors.Muted) }
                             Text(
                                 v.name.orEmpty(),
                                 style = MaterialTheme.typography.headlineSmall,
@@ -128,4 +131,23 @@ fun LibrariesScreen() {
             }
         }
     }
+}
+
+/** The kind of library in the app's language ("Shows", not the server's "tvshows"); nothing for a kind the app doesn't know. */
+@Composable
+private fun libraryKindLabel(collectionType: String?): String? {
+    val id = when (collectionType?.lowercase()) {
+        "movies" -> R.string.kind_movies
+        "tvshows" -> R.string.kind_shows
+        "music" -> R.string.kind_music
+        "musicvideos" -> R.string.kind_music_videos
+        "playlists" -> R.string.kind_playlists
+        "boxsets" -> R.string.kind_collections
+        "books" -> R.string.kind_books
+        "homevideos", "photos" -> R.string.kind_photos
+        "livetv" -> R.string.live_tv
+        "mixed" -> R.string.mixed
+        else -> return null
+    }
+    return stringResource(id)
 }

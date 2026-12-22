@@ -1,0 +1,13 @@
+# The permissions JellyCtrl's release APK asks for (checked in CI by .github/scripts/check-permissions.sh).
+# A change here needs a line in the README's permissions section too.
+android.permission.ACCESS_NETWORK_STATE  # online or not, mobile data or Wi-Fi (offline mode, mobile data quality limit)
+android.permission.CHANGE_WIFI_MULTICAST_STATE  # hearing Jellyfin servers answer on the Wi-Fi when looking for them
+android.permission.FOREGROUND_SERVICE  # music and downloads keep going in the background
+android.permission.FOREGROUND_SERVICE_DATA_SYNC  # downloads in the background
+android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK  # music in the background
+android.permission.HIDE_OVERLAY_WINDOWS  # nothing drawn over the PIN screen and confirmations
+android.permission.INTERNET  # talking to the Jellyfin server
+android.permission.POST_NOTIFICATIONS  # music controls and download progress
+android.permission.RECEIVE_BOOT_COMPLETED  # unfinished downloads continue after a restart (WorkManager)
+android.permission.USE_BIOMETRIC  # optional fingerprint unlock
+android.permission.WAKE_LOCK  # music and downloads don't stop when the screen turns off
