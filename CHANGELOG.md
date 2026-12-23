@@ -4,6 +4,18 @@ What changed in each JellyCtrl release. Every release on the [Releases page](htt
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.18.1 (2026-12-23)
+
+Checked on a test phone (Galaxy S9, Android 16) with test builds of this version, a stand-in server and made-up films and music: the update over 0.18.0 keeps the sign-in and the PIN; a reset that was cut off right after confirming is finished at the next start, with the data gone and the lock off; a normal reset; the library rows with a real tap, before and after, and in English, German, French and Dutch; opening a card with a tap and a long press. Quick Connect left waiting in the background, three runs of 15 seconds of each version: five questions to the server each time in 0.18.0, none now, and after approving while away it signs in by itself on return. Music plays on in the background as before. Not tried on the phone: the search for servers on your network (nothing changed in it), and a reset where something can't be deleted.
+
+### Security
+- **"Forgot PIN?" can no longer be cut off halfway.** The app now first writes down that a reset was started, then starts again, deletes everything and takes the lock off as the very last step. If the app is closed, crashes or the phone goes off in between, the next start finishes the reset before anything is shown. If something can not be deleted, the lock stays on and the app says so.
+- After a reset the app says when your server could not be told: this phone can then still be in the server's list of devices, where you can remove it. The sign-in itself is gone from the phone either way.
+
+### Fixed
+- **Quick Connect sign-in** no longer asks the server while the app is off the screen. It asks again as soon as you come back, so it still goes on by itself after you approve the code in another app.
+- **User administration:** in the list of libraries a user may see, the whole row ticks, not just the small box.
+
 ## v0.18.0 (2026-12-22)
 
 Checked on a phone (Android 16) against a stand-in for a Jellyfin server with a made-up library: the update from 0.17.3 while signed in and with a download; Home, Search, Library, a film's page and the video player in dark and light, in the four languages, at large text and sideways; start-up, memory and scrolling measured against 0.17.3 (no slower: start 330-377 ms, nothing running in the background).

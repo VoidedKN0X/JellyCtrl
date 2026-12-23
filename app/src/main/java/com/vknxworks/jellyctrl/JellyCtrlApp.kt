@@ -16,10 +16,17 @@ class JellyCtrlApp : Application(), SingletonImageLoader.Factory {
     lateinit var container: AppContainer
         private set
 
+    /** "Forgot PIN?" is finished here, before Android starts anything else of the app. */
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(base)
+        com.vknxworks.jellyctrl.data.lock.LockReset.finish(this)
+    }
+
     override fun onCreate() {
         super.onCreate()
         AppStrings.context = this
         container = AppContainer(this)
+        com.vknxworks.jellyctrl.data.lock.LockReset.tellIfFailed(this)
         // The app lock: lock when the app leaves the screen, or after the chosen time away.
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStart(owner: LifecycleOwner) {

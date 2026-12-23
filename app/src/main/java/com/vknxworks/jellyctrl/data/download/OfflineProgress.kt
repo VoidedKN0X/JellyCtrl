@@ -156,22 +156,17 @@ class OfflineProgressStore(private val context: Context, private val scope: Coro
     /** Accounts with something waiting. */
     fun accounts(): Set<String> = _pending.value.map { it.accountKey }.toSet()
 
-    /** Signing out of [accountKey], or "Forgot PIN?" (null: everything). */
-    fun forget(accountKey: String?) {
-        _pending.update { list -> if (accountKey == null) emptyList() else list.filterNot { it.accountKey == accountKey } }
-        // "Forgot PIN?" removes everything on purpose, also a file that couldn't be opened.
-        save(wipe = accountKey == null)
+    /** Signing out of [accountKey]. */
+    fun forget(accountKey: String) {
+        _pending.update { list -> list.filterNot { it.accountKey == accountKey } }
+        save()
     }
 
-    private fun save(wipe: Boolean = false) {
+    private fun save() {
         val snapshot = _pending.value
         scope.launch(Dispatchers.IO) {
             synchronized(file) {
                 runCatching {
-                    if (wipe) {
-                        store.clear()
-                        _unreadable.value = store.unreadable
-                    }
                     // Encrypted when there's a data key; nothing is written while the file can't be opened.
                     store.write(PlainJson.encodeToString(ListSerializer(PendingProgress.serializer()), snapshot).toByteArray(Charsets.UTF_8))
                 }

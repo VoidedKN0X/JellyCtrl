@@ -1,5 +1,6 @@
 package com.vknxworks.jellyctrl.ui.auth
 
+import kotlinx.coroutines.flow.first
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -208,6 +209,8 @@ class ServerSetupViewModel(private val c: AppContainer) : ViewModel() {
                 val deadline = System.currentTimeMillis() + QUICK_CONNECT_TIMEOUT_MS
                 while (isActive) {
                     delay(3000)
+                    // You may approve the code in another app: it's asked again as soon as you're back.
+                    c.foreground.first { it }
                     if (System.currentTimeMillis() > deadline) {
                         quickConnectCode = null
                         error = str(R.string.the_quick_connect_code_expired_start)

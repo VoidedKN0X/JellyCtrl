@@ -10,6 +10,7 @@ import com.vknxworks.jellyctrl.data.auth.SessionManager
 import com.vknxworks.jellyctrl.data.crypto.DataKeyStore
 import com.vknxworks.jellyctrl.data.crypto.KeystoreWrapper
 import com.vknxworks.jellyctrl.data.download.DownloadRepository
+import com.vknxworks.jellyctrl.data.lock.LockReset
 import com.vknxworks.jellyctrl.data.lock.LockVault
 import com.vknxworks.jellyctrl.data.settings.SettingsRepository
 import com.vknxworks.jellyctrl.music.MusicController
@@ -148,16 +149,11 @@ class AppContainer(val context: Context) {
         vault.disable()
     }
 
-    /** "Forgot PIN?": the sealed sign-ins can't be read any more, so forget every account and the downloads. */
-    suspend fun forgetEverything() {
-        if (MusicService.running) runCatching { music.stop() }
-        downloads.deleteAll()
-        offlineProgress.forget(null)
-        sessions.forgetAllAccounts()
-        AppLock.markUnlocked()
-        settings.update { it.copy(appLock = false) }
-        vault.disable()
-    }
+    /**
+     * "Forgot PIN?": the sealed sign-ins can't be read any more, so every account and the downloads go and JellyCtrl starts over.
+     * Started here, finished by the next start of the app ([LockReset]).
+     */
+    fun forgetEverything() = LockReset.start(appScope, context, vault) { sessions.endSessions() }
 
     /** Locked: wipe the key from memory and drop the session, unless music, a video or downloads need it. */
     fun onLocked() {

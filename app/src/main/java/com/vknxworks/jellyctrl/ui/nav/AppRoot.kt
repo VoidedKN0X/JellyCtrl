@@ -123,7 +123,10 @@ fun AppRoot() {
     Surface(Modifier.fillMaxSize().pulseBackground(), color = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground) {
         when {
             !ready -> LoadingView()
-            active == null -> ServerSetupFlow(onDone = {}, onCancel = null)
+            active == null -> {
+                ServerSetupFlow(onDone = {}, onCancel = null)
+                com.vknxworks.jellyctrl.ui.lock.NotSignedOutNotice()
+            }
             // An encrypted file of the app that can't be opened no longer stops the whole app: browsing and
             // streaming don't need it. The Downloads page says what happened (UnreadableData below).
             else -> key(active!!.account.key) { MainScaffold() }

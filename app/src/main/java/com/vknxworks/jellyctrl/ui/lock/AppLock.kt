@@ -393,6 +393,12 @@ fun AppLockOverlay(lockSetting: Boolean) {
     val c = LocalContext.current.container
     val vault = c.vault
     when {
+        // "Forgot PIN?" was confirmed: the servers are told, then the app starts again.
+        vault.unfinishedReset != null -> Surface(
+            Modifier.fillMaxSize().pulseBackground(),
+            color = androidx.compose.ui.graphics.Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onBackground,
+        ) { com.vknxworks.jellyctrl.ui.components.LoadingView() }
         // Updated from the old app lock (the phone's screen lock): confirm once, then choose a PIN.
         lockSetting && !vault.enabled -> {
             if (!AppLock.unlocked) LegacyLockedScreen()
@@ -605,7 +611,7 @@ private fun PinLockScreen() {
         CtrlAlertDialog(
             onDismissRequest = { forgetting = false },
             title = { Text(stringResource(R.string.lock_forgot_title)) },
-            text = { Text(stringResource(R.string.lock_forgot_body)) },
+            text = { Text(stringResource(R.string.lock_forgot_body), Modifier.verticalScroll(rememberScrollState())) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -613,11 +619,11 @@ private fun PinLockScreen() {
                         val a = activity
                         if (!AppLock.screenLockSet(context)) {
                             // No screen lock on the phone to confirm with: reset as before.
-                            scope.launch { c.forgetEverything() }
+                            c.forgetEverything()
                         } else if (a != null && !a.isFinishing && !a.isDestroyed) {
                             // Only the phone's owner may reset it: confirm with the phone's own screen lock first.
                             AppLock.screenLockAuthenticate(a, onCancel = {}) { error ->
-                                if (error == null) scope.launch { c.forgetEverything() } else message = error
+                                if (error == null) c.forgetEverything() else message = error
                             }
                         }
                     },
@@ -886,4 +892,17 @@ private fun DigitKey(label: String, enabled: Boolean, modifier: Modifier = Modif
     ) {
         Text(label, style = CtrlType.Key, color = if (enabled) CtrlColors.Text else CtrlColors.Inactive)
     }
+}
+
+/** After "Forgot PIN?": a server couldn't be told that this phone signed out, so it can still list it. */
+@Composable
+fun NotSignedOutNotice() {
+    if (!com.vknxworks.jellyctrl.data.lock.LockReset.notice) return
+    val context = LocalContext.current
+    CtrlAlertDialog(
+        onDismissRequest = { com.vknxworks.jellyctrl.data.lock.LockReset.closeNotice(context) },
+        title = { Text(stringResource(R.string.lock_reset_server_title)) },
+        text = { Text(stringResource(R.string.lock_reset_server_body), Modifier.verticalScroll(rememberScrollState())) },
+        confirmButton = { TextButton(onClick = { com.vknxworks.jellyctrl.data.lock.LockReset.closeNotice(context) }) { Text(stringResource(R.string.lock_ok)) } },
+    )
 }

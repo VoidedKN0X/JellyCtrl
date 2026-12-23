@@ -1,5 +1,7 @@
 package com.vknxworks.jellyctrl.ui.components
 
+import androidx.compose.foundation.lazy.LazyListPrefetchStrategy
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Spacer
@@ -219,6 +221,7 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier, onMore: (() -> U
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun ItemRow(
     title: String,
@@ -238,11 +241,16 @@ fun ItemRow(
         16f / 9f -> 240.dp
         else -> 124.dp
     }
+    // Inside the page's own list: the cards that will show first are made ready while the row is still below the
+    // screen, instead of all in the frame it scrolls in. Cards are reused by kind.
+    val row = rememberLazyListState(prefetchStrategy = remember(cardWidth) { LazyListPrefetchStrategy(nestedPrefetchItemCount = if (cardWidth < 200.dp) 4 else 2) })
+    val cards = remember(items) { items.distinctBy { it.id } }
     LazyRow(
+        state = row,
         contentPadding = PaddingValues(horizontal = Gutter),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        items(items.distinctBy { it.id }, key = { it.id }) { item ->
+        items(cards, key = { it.id }, contentType = { landscape }) { item ->
             PosterCard(
                 item, client, cardWidth,
                 onClick = { onItem(item) },

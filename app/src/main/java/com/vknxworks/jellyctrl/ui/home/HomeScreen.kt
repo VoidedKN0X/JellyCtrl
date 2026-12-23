@@ -201,33 +201,33 @@ fun HomeScreen() {
                             HomeSection.FEATURED -> if (data.featured.isNotEmpty()) {
                                 item("hero") { Hero(data.featured, client) }
                             }
-                            HomeSection.CONTINUE_WATCHING -> item("resume") {
+                            HomeSection.CONTINUE_WATCHING -> item("resume", contentType = "wide row") {
                                 ItemRow(
                                     stringResource(R.string.continue_watching), data.resume, client, nav::openItem, landscape = true,
                                     onMore = if (data.resume.size > 6) ({ nav.navigate(ListRoute(str(R.string.continue_watching), "resume")) }) else null,
                                     onLongItem = { menuItem = it },
                                 )
                             }
-                            HomeSection.NEXT_UP -> item("nextup") {
+                            HomeSection.NEXT_UP -> item("nextup", contentType = "wide row") {
                                 ItemRow(
                                     stringResource(R.string.next_up), data.nextUp, client, nav::openItem, landscape = true,
                                     onMore = if (data.nextUp.size > 6) ({ nav.navigate(ListRoute(str(R.string.next_up), "nextup")) }) else null,
                                     onLongItem = { menuItem = it },
                                 )
                             }
-                            HomeSection.UPCOMING -> item("upcoming") {
+                            HomeSection.UPCOMING -> item("upcoming", contentType = "wide row") {
                                 ItemRow(
                                     stringResource(R.string.upcoming_episodes), data.upcoming, client, nav::openItem, landscape = true,
                                     subtitleOf = { upcomingLine(it, today) },
                                 )
                             }
-                            HomeSection.LIVE_TV -> item("live") {
+                            HomeSection.LIVE_TV -> item("live", contentType = "wide row") {
                                 ItemRow(stringResource(R.string.on_tv_now), data.liveNow, client, nav::openItem, landscape = true, onMore = { nav.navigate(LiveTvRoute) })
                             }
-                            HomeSection.CONTINUE_LISTENING -> item("resumeAudio") {
+                            HomeSection.CONTINUE_LISTENING -> item("resumeAudio", contentType = "row") {
                                 ItemRow(stringResource(R.string.keep_listening), data.resumeAudio, client, nav::openItem, onLongItem = { menuItem = it })
                             }
-                            HomeSection.LATEST -> items(data.latest, key = { "latest-" + it.first.id }) { (view, items) ->
+                            HomeSection.LATEST -> items(data.latest, key = { "latest-" + it.first.id }, contentType = { "row" }) { (view, items) ->
                                 ItemRow(
                                     stringResource(R.string.new_in_x, view.name.orEmpty()), items, client, nav::openItem,
                                     onMore = { nav.openItem(view) },

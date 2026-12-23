@@ -1,4 +1,6 @@
 package com.vknxworks.jellyctrl.ui.admin
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDataType
 import androidx.compose.ui.autofill.ContentDataType
@@ -202,7 +204,9 @@ fun AdminUserScreen(id: String) {
                 val allFolders = p["EnableAllFolders"]?.jsonPrimitive?.booleanOrNull ?: true
                 CtrlListItem(
                     headlineContent = { Text(stringResource(R.string.access_to_all_libraries)) },
-                    trailingContent = { Checkbox(allFolders, onCheckedChange = { policy = p.with("EnableAllFolders", JsonPrimitive(it)) }) },
+                    // The whole row ticks it; TalkBack reads the text with the box.
+                    modifier = Modifier.toggleable(allFolders, role = Role.Checkbox) { policy = p.with("EnableAllFolders", JsonPrimitive(it)) },
+                    trailingContent = { Checkbox(allFolders, onCheckedChange = null) },
                 )
                 if (!allFolders) {
                     val enabled = (p["EnabledFolders"] as? JsonArray)?.map { it.jsonPrimitive.content }.orEmpty().toSet()
@@ -211,12 +215,11 @@ fun AdminUserScreen(id: String) {
                         val on = libId in enabled
                         CtrlListItem(
                             headlineContent = { Text(lib.name.orEmpty()) },
-                            leadingContent = {
-                                Checkbox(on, onCheckedChange = { checked ->
-                                    val next = if (checked) enabled + libId else enabled - libId
-                                    policy = p.with("EnabledFolders", JsonArray(next.map { JsonPrimitive(it) }))
-                                })
+                            modifier = Modifier.toggleable(on, role = Role.Checkbox) { checked ->
+                                val next = if (checked) enabled + libId else enabled - libId
+                                policy = p.with("EnabledFolders", JsonArray(next.map { JsonPrimitive(it) }))
                             },
+                            leadingContent = { Checkbox(on, onCheckedChange = null) },
                         )
                     }
                 }

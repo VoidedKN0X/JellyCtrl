@@ -223,21 +223,6 @@ class DownloadRepository(private val context: Context, private val scope: Corout
         if (persist) save()
     }
 
-    /** "Forgot PIN?" in the app lock: every download, its files and anything still queued. */
-    suspend fun deleteAll() {
-        WorkManager.getInstance(context).cancelAllWorkByTag(DownloadWorker.TAG)
-        mutex.withLock {
-            _entries.value = emptyList()
-            withContext(Dispatchers.IO) {
-                dir.listFiles()?.forEach { it.deleteRecursively() }
-                // Everything goes on purpose here, also an index that couldn't be opened.
-                store.clear()
-                _unreadable.value = store.unreadable
-                save()
-            }
-        }
-    }
-
     /** Something is queued or downloading. */
     fun busy(): Boolean = _entries.value.any { it.status == DownloadStatus.QUEUED || it.status == DownloadStatus.RUNNING }
 
