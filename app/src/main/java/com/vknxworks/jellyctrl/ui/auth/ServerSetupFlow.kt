@@ -82,9 +82,14 @@ import com.vknxworks.jellyctrl.ui.components.CtrlAlertDialog
 
 
 @Composable
-fun ServerSetupFlow(onDone: () -> Unit, onCancel: (() -> Unit)?) {
+fun ServerSetupFlow(onDone: () -> Unit, onCancel: (() -> Unit)?, known: com.vknxworks.jellyctrl.data.auth.Account? = null) {
     val c = LocalContext.current.container
-    val vm: ServerSetupViewModel = viewModel { ServerSetupViewModel(c) }
+    val vm: ServerSetupViewModel = viewModel(key = known?.key) {
+        ServerSetupViewModel(c).apply {
+            address = known?.serverUrl.orEmpty()
+            username = known?.userName.orEmpty()
+        }
+    }
     val server = vm.server
 
     BackHandler(enabled = server != null || onCancel != null) {

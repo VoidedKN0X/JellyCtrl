@@ -95,27 +95,25 @@ class AppContainer(val context: Context) {
     val dataUnreadable: StateFlow<Boolean> =
         combine(downloads.unreadable, offlineProgress.unreadable) { a, b -> a || b }.stateIn(appScope, SharingStarted.Eagerly, false)
 
+    /** "Start empty" may be offered: the key is lost, or the phone still didn't answer after "Try again". */
+    val dataMayStartEmpty: StateFlow<Boolean> =
+        combine(downloads.mayStartEmpty, offlineProgress.mayStartEmpty) { a, b -> a || b }.stateIn(appScope, SharingStarted.Eagerly, false)
+
     /** "Try again": asks the Keystore for the data key once more and reads the files again. */
-    suspend fun retryUnreadableData() = withContext(Dispatchers.IO) {
-        dataKeys.reset()
+    fun retryUnreadableData() {
         downloads.reload()
         offlineProgress.reload()
     }
 
     /**
-     * "Start empty": the files that can't be opened are renamed (`.unreadable`), not deleted, and the lists start
-     * empty. A data key that's gone makes way for a new one (its file is kept as `data.key.unreadable`); a key
-     * that still works stays.
+     * "Start empty": the files that can't be opened are kept under another name, not deleted, and the lists start empty. A
+     * data key that's gone makes way for a new one and is kept too, so what was set aside comes back if it ever opens again.
      */
-    suspend fun startEmptyData() = withContext(Dispatchers.IO) {
-        downloads.setAside()
-        offlineProgress.setAside()
-        if (!downloads.unreadable.value && !offlineProgress.unreadable.value && dataKeys.get(create = false) == null) {
-            dataKeys.discard(keep = true)
-        }
-        downloads.reload()
-        offlineProgress.reload()
+    suspend fun startEmptyData() {
+        downloads.startEmpty()
+        offlineProgress.startEmpty()
     }
+
     val music by lazy { MusicController(context, this) }
 
     /** JellyCtrl is on screen (or playing in picture-in-picture). Set by the app's lifecycle observer. */
@@ -139,15 +137,26 @@ class AppContainer(val context: Context) {
         AppLock.markUnlocked()
         withContext(Dispatchers.Default) { vault.setUp(pin) }
         settings.update { it.copy(appLock = true) }
-        sessions.sealTokens()
+        // The PIN counts from here on; what fails now is done at the next unlock.
+        runCatching { sessions.sealTokens() }
     }
 
-    /** Turns the app lock off (after the PIN was confirmed): sign-ins go back to Keystore-only encryption. */
+    /**
+     * Turns the app lock off (after the PIN was confirmed): sign-ins go back to Keystore-only encryption. Throws, with the
+     * lock still on, when they can't now.
+     */
     suspend fun disableLock() {
         sessions.unsealTokens()
         settings.update { it.copy(appLock = false) }
         vault.disable()
     }
+
+    /**
+     * The key behind the PIN can't be used any more and the fingerprint doesn't open the lock either. Unlike "Forgot
+     * PIN?" everything stays but the saved sign-ins: those were sealed with the lost lock, so JellyCtrl asks you to sign in
+     * again ([SessionManager.shut]). The old lock stays until [pin] is saved, so cut off before that, this can be done again.
+     */
+    suspend fun replaceLostLock(pin: String): Unit = withContext(Dispatchers.Default) { vault.setUp(pin) }
 
     /**
      * "Forgot PIN?": the sealed sign-ins can't be read any more, so every account and the downloads go and JellyCtrl starts over.

@@ -11,7 +11,8 @@ import com.vknxworks.jellyctrl.data.api.BaseItemDto
 import com.vknxworks.jellyctrl.data.api.JellyfinJson
 import com.vknxworks.jellyctrl.data.api.PlainJson
 import com.vknxworks.jellyctrl.data.crypto.DataKeyStore
-import com.vknxworks.jellyctrl.data.crypto.SealedStore
+import com.vknxworks.jellyctrl.data.crypto.Kept
+import com.vknxworks.jellyctrl.data.crypto.KeptFile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -60,67 +61,43 @@ data class DownloadEntry(
 
 /**
  * Offline copies of media, stored in app-private storage with a small JSON index. The index (titles and
- * details of what was downloaded) is encrypted at rest with the app's data key ([SealedStore]); the media
+ * details of what was downloaded) is encrypted at rest with the app's data key ([KeptFile]); the media
  * files, posters and subtitles next to it are ordinary files, because the players open them directly.
  */
 class DownloadRepository(private val context: Context, private val scope: CoroutineScope, keys: DataKeyStore) {
     val dir: File = File(context.getExternalFilesDir(null) ?: context.filesDir, "downloads").apply { mkdirs() }
-    private val store = SealedStore(File(dir, "index.json"), keys)
-    private val mutex = Mutex()
-
     private val _entries = MutableStateFlow<List<DownloadEntry>>(emptyList())
     val entries: StateFlow<List<DownloadEntry>> = _entries.asStateFlow()
 
-    private val _loaded = MutableStateFlow(false)
+    private val kept = Kept(
+        KeptFile(dir, "index.json", keys, emptyList(), ::listOf, { PlainJson.encodeToString(ListSerializer(DownloadEntry.serializer()), it) }, ::together),
+        emptyList(), keys, scope, onChange = { _entries.value = it },
+    ).also { it.start() }
 
     /** The index was read from disk (or found unreadable): until then [entries] is empty because nothing is known yet. */
-    val loaded: StateFlow<Boolean> = _loaded.asStateFlow()
-
-    private val _unreadable = MutableStateFlow(false)
+    val loaded: StateFlow<Boolean> = kept.ready
 
     /**
      * The index is encrypted and can't be opened (the key in the phone's secure storage is gone or changed, or
      * the file is damaged). It is left exactly as it is, nothing is written over it, and the app says so.
      */
-    val unreadable: StateFlow<Boolean> = _unreadable.asStateFlow()
-
-    init {
-        scope.launch(Dispatchers.IO) { load() }
-    }
-
-    /** Reads the index (off the main thread: the first read asks the Keystore for the data key). */
-    private suspend fun load() = mutex.withLock {
-        val bytes = store.read()
-        if (bytes != null) {
-            val saved = runCatching {
-                PlainJson.decodeFromString(ListSerializer(DownloadEntry.serializer()), String(bytes, Charsets.UTF_8))
-            }.getOrDefault(emptyList())
-            // Anything that was mid-download when the app died is re-queued by WorkManager; show it as queued.
-            _entries.value = saved.map { if (it.status == DownloadStatus.RUNNING) it.copy(status = DownloadStatus.QUEUED) else it }
-        }
-        _unreadable.value = store.unreadable
-        _loaded.value = true
-    }
+    val unreadable: StateFlow<Boolean> = kept.unreadable
+    val mayStartEmpty: StateFlow<Boolean> = kept.mayStartEmpty
 
     /** Waits until the index was read. A worker can start the app cold and must not look before that. */
     suspend fun awaitLoaded() {
-        _loaded.first { it }
+        kept.ready.first { it }
     }
 
     /** "Try again" after [unreadable]: reads the index once more. */
-    suspend fun reload() = withContext(Dispatchers.IO) { load() }
+    fun reload() = kept.retry()
 
     /**
-     * "Start empty" after [unreadable]: the index that can't be opened is renamed to `index.json.unreadable`
-     * (kept, not deleted) and the list starts empty. The media files stay where they are.
+     * "Start empty" after [unreadable]: the index that can't be opened is kept under another name
+     * (`index.json.unreadable-…`) and the list starts empty. The media files stay where they are, and are listed again if
+     * the old index ever opens.
      */
-    suspend fun setAside() = withContext(Dispatchers.IO) {
-        mutex.withLock {
-            if (store.setAside()) {
-                _unreadable.value = false
-            }
-        }
-    }
+    suspend fun startEmpty(): Boolean = kept.startEmpty()
 
     fun file(entry: DownloadEntry): File = safeFile(entry.fileName) ?: File(dir, "invalid")
     fun poster(entry: DownloadEntry): File? = entry.posterFile?.let { safeFile(it) }
@@ -150,7 +127,7 @@ class DownloadRepository(private val context: Context, private val scope: Corout
      */
     fun enqueue(item: BaseItemDto, accountKey: String, wifiOnly: Boolean, bitrate: Long = 0) {
         // The list can't be opened, so a new download couldn't be saved in it either.
-        if (_unreadable.value) return
+        if (unreadable.value) return
         val ext = if (bitrate > 0) DownloadPlan.convertedExtension(item) else (item.container ?: item.mediaSources.firstOrNull()?.container ?: "mkv").substringBefore(',')
             .trim().lowercase().takeIf { EXT_RE.matches(it) } ?: "mkv"
         // Local names come from a hash of the server's item id, never from the raw id, so a hostile server can't
@@ -199,28 +176,23 @@ class DownloadRepository(private val context: Context, private val scope: Corout
     fun delete(itemId: String) {
         scope.launch {
             // The list can't be opened: it isn't known which files belong to what, so nothing is removed.
-            if (_unreadable.value) return@launch
+            if (unreadable.value) return@launch
             val e = find(itemId) ?: return@launch
             WorkManager.getInstance(context).cancelUniqueWork(workName(itemId))
             safeFile(e.fileName)?.delete()
             deleteParts(e)
             e.subtitles.forEach { s -> safeFile(s.fileName)?.delete() }
             e.posterFile?.let { safeFile(it)?.delete() }
-            mutex.withLock {
-                _entries.update { list -> list.filterNot { it.itemId == itemId } }
-                save()
-            }
+            kept.change { list -> list.filterNot { it.itemId == itemId } }
         }
     }
 
-    suspend fun upsert(entry: DownloadEntry) = mutex.withLock {
-        _entries.update { list -> list.filterNot { it.itemId == entry.itemId } + entry }
-        save()
+    suspend fun upsert(entry: DownloadEntry) {
+        kept.change { list -> list.filterNot { it.itemId == entry.itemId } + entry }
     }
 
-    suspend fun modify(itemId: String, persist: Boolean = true, change: (DownloadEntry) -> DownloadEntry) = mutex.withLock {
-        _entries.update { list -> list.map { if (it.itemId == itemId) change(it) else it } }
-        if (persist) save()
+    suspend fun modify(itemId: String, persist: Boolean = true, change: (DownloadEntry) -> DownloadEntry) {
+        kept.change(save = persist) { list -> list.map { if (it.itemId == itemId) change(it) else it } }
     }
 
     /** Something is queued or downloading. */
@@ -234,14 +206,17 @@ class DownloadRepository(private val context: Context, private val scope: Corout
         dir.listFiles { f -> f.name.startsWith(prefix) && f.name.endsWith(".part") && f != keep }?.forEach { it.delete() }
     }
 
-    /** Writes the index (encrypted when there's a data key). Never on the main thread; does nothing while it's unreadable. */
-    private fun save() {
-        runCatching {
-            store.write(PlainJson.encodeToString(ListSerializer(DownloadEntry.serializer()), _entries.value).toByteArray(Charsets.UTF_8))
-        }
-    }
-
     companion object {
+        /** The saved index. Anything that was mid-download when the app died is queued again by WorkManager. */
+        fun listOf(json: String): List<DownloadEntry> = PlainJson.decodeFromString(ListSerializer(DownloadEntry.serializer()), json)
+            .map { if (it.status == DownloadStatus.RUNNING) it.copy(status = DownloadStatus.QUEUED) else it }
+
+        /** [now] with the downloads only [older] has. */
+        fun together(now: List<DownloadEntry>, older: List<DownloadEntry>): List<DownloadEntry> {
+            val known = now.map { it.itemId }.toSet()
+            return older.filter { it.itemId !in known } + now
+        }
+
         private val EXT_RE = Regex("^[a-z0-9]{1,5}$")
 
         fun localBaseName(itemId: String): String =

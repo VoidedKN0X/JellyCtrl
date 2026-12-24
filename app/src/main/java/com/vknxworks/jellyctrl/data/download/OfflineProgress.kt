@@ -13,7 +13,8 @@ import com.vknxworks.jellyctrl.data.api.ApiException
 import com.vknxworks.jellyctrl.data.api.JellyfinClient
 import com.vknxworks.jellyctrl.data.api.PlainJson
 import com.vknxworks.jellyctrl.data.crypto.DataKeyStore
-import com.vknxworks.jellyctrl.data.crypto.SealedStore
+import com.vknxworks.jellyctrl.data.crypto.Kept
+import com.vknxworks.jellyctrl.data.crypto.KeptFile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -69,6 +70,10 @@ object ProgressRules {
         return list.filterNot { it.accountKey == new.accountKey && it.itemId == new.itemId } + new
     }
 
+    /** [now] and what an [older] copy has besides it: only the latest per account and item. */
+    fun together(now: List<PendingProgress>, older: List<PendingProgress>): List<PendingProgress> =
+        now.fold(older) { all, p -> merge(all, p) }.takeLast(MAX_PENDING)
+
     /** At most this many waiting updates are kept (the oldest go first). */
     const val MAX_PENDING = 500
 }
@@ -78,54 +83,50 @@ object ProgressRules {
  * Jellyfin by [ProgressSyncWorker] as soon as there's a connection.
  */
 class OfflineProgressStore(private val context: Context, private val scope: CoroutineScope, keys: DataKeyStore) {
-    private val file = File(context.filesDir, "offline-progress.json")
-
-    /** The file is encrypted at rest with the app's data key; one from before encryption is still read. */
-    private val store = SealedStore(file, keys)
     private val _pending = MutableStateFlow<List<PendingProgress>>(emptyList())
     val pending: StateFlow<List<PendingProgress>> = _pending.asStateFlow()
-    private val loaded = MutableStateFlow(false)
 
-    private val _unreadable = MutableStateFlow(false)
+    /**
+     * Encrypted at rest with the app's data key; one from before encryption is still read. When it can't be opened it stays
+     * as it is, and what is watched meanwhile joins it once it opens.
+     */
+    private val kept = Kept(
+        KeptFile(
+            context.filesDir, "offline-progress.json", keys, emptyList(),
+            { PlainJson.decodeFromString(ListSerializer(PendingProgress.serializer()), it) },
+            { PlainJson.encodeToString(ListSerializer(PendingProgress.serializer()), it) }, ProgressRules::together,
+        ),
+        emptyList(), keys, scope, onChange = { _pending.value = it }, goOn = true,
+    )
 
     /** The saved file is encrypted and can't be opened: it's kept as it is and nothing is written over it. */
-    val unreadable: StateFlow<Boolean> = _unreadable.asStateFlow()
+    val unreadable: StateFlow<Boolean> = kept.unreadable
+    val mayStartEmpty: StateFlow<Boolean> = kept.mayStartEmpty
 
     init {
-        scope.launch(Dispatchers.IO) { load() }
-    }
-
-    private fun load() {
-        val bytes = synchronized(file) { store.read() }
-        val saved = bytes?.let {
-            runCatching { PlainJson.decodeFromString(ListSerializer(PendingProgress.serializer()), String(it, Charsets.UTF_8)) }.getOrNull()
-        }.orEmpty()
-        _pending.update { current -> current.fold(saved) { acc, p -> ProgressRules.merge(acc, p) } }
-        _unreadable.value = store.unreadable
-        loaded.value = true
-        if (_pending.value.isNotEmpty()) scheduleSync()
-    }
-
-    /** "Try again" after [unreadable]: reads the file once more. */
-    suspend fun reload() = withContext(Dispatchers.IO) { load() }
-
-    /** "Start empty" after [unreadable]: the file is renamed to `offline-progress.json.unreadable`, not deleted. */
-    suspend fun setAside() = withContext(Dispatchers.IO) {
-        synchronized(file) {
-            if (store.setAside()) _unreadable.value = false
+        kept.start()
+        scope.launch {
+            // Also when it only opens later.
+            _pending.first { it.isNotEmpty() }
+            scheduleSync()
         }
     }
 
+    /** "Try again" after [unreadable]: reads the file once more. */
+    fun reload() = kept.retry()
+
+    /** "Start empty" after [unreadable]: the file is kept under another name, not deleted. */
+    suspend fun startEmpty(): Boolean = kept.startEmpty()
+
     fun record(accountKey: String, itemId: String, positionTicks: Long, runtimeTicks: Long?) {
         val p = PendingProgress(accountKey, itemId, positionTicks, runtimeTicks, System.currentTimeMillis())
-        _pending.update { ProgressRules.merge(it, p).takeLast(ProgressRules.MAX_PENDING) }
-        save()
+        kept.post { ProgressRules.merge(it, p).takeLast(ProgressRules.MAX_PENDING) }
         scheduleSync()
     }
 
     /** Sends everything waiting for [accountKey] with [client]. Returns false when something has to be tried again later. */
     suspend fun flush(accountKey: String, client: JellyfinClient): Boolean {
-        loaded.filter { it }.first()
+        kept.ready.first { it }
         var ok = true
         _pending.value.filter { it.accountKey == accountKey }.forEach { p ->
             val update = ProgressRules.toUpdate(p)
@@ -146,33 +147,21 @@ class OfflineProgressStore(private val context: Context, private val scope: Coro
             } catch (e: Exception) {
                 false
             }
-            if (sent) _pending.update { list -> list.filterNot { it.accountKey == p.accountKey && it.itemId == p.itemId && it.at == p.at } }
+            if (sent) kept.change(save = false) { list -> list.filterNot { it.accountKey == p.accountKey && it.itemId == p.itemId && it.at == p.at } }
             else ok = false
         }
-        save()
+        kept.flush()
         return ok
     }
 
     /** Accounts with something waiting. */
-    fun accounts(): Set<String> = _pending.value.map { it.accountKey }.toSet()
+    suspend fun accounts(): Set<String> {
+        kept.ready.first { it }
+        return _pending.value.map { it.accountKey }.toSet()
+    }
 
     /** Signing out of [accountKey]. */
-    fun forget(accountKey: String) {
-        _pending.update { list -> list.filterNot { it.accountKey == accountKey } }
-        save()
-    }
-
-    private fun save() {
-        val snapshot = _pending.value
-        scope.launch(Dispatchers.IO) {
-            synchronized(file) {
-                runCatching {
-                    // Encrypted when there's a data key; nothing is written while the file can't be opened.
-                    store.write(PlainJson.encodeToString(ListSerializer(PendingProgress.serializer()), snapshot).toByteArray(Charsets.UTF_8))
-                }
-            }
-        }
-    }
+    fun forget(accountKey: String) = kept.post { list -> list.filterNot { it.accountKey == accountKey } }
 
     private fun scheduleSync() {
         val req = OneTimeWorkRequestBuilder<ProgressSyncWorker>()
@@ -195,7 +184,7 @@ class ProgressSyncWorker(context: Context, params: WorkerParameters) : Coroutine
                 c.offlineProgress.forget(key)
                 continue
             }
-            // The app lock keeps the sign-in sealed until you unlock: try again later.
+            // The app lock keeps the sign-in sealed until you unlock, or the phone can't open it now: try again later.
             if (c.sessions.isSealedNow(account)) { retry = true; continue }
             val client = c.sessions.clientFor(account) ?: continue
             if (!c.offlineProgress.flush(key, client)) retry = true

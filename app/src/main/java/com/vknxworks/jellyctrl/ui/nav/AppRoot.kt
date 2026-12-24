@@ -114,17 +114,21 @@ import com.vknxworks.jellyctrl.ui.settings.QuickConnectApproveScreen
 import com.vknxworks.jellyctrl.ui.settings.SettingsScreen
 import com.vknxworks.jellyctrl.R
 import com.vknxworks.jellyctrl.str
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.vknxworks.jellyctrl.ui.auth.SavedSignInShut
+import com.vknxworks.jellyctrl.data.auth.ShutSignIn
 
 @Composable
 fun AppRoot() {
     val c = LocalContext.current.container
     val ready by c.sessions.ready.collectAsStateWithLifecycle()
     val active by c.sessions.active.collectAsStateWithLifecycle()
+    val shut by c.sessions.shut.collectAsStateWithLifecycle()
     Surface(Modifier.fillMaxSize().pulseBackground(), color = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground) {
         when {
             !ready -> LoadingView()
             active == null -> {
-                ServerSetupFlow(onDone = {}, onCancel = null)
+                shut?.let { SavedSignIn(it) } ?: ServerSetupFlow(onDone = {}, onCancel = null)
                 com.vknxworks.jellyctrl.ui.lock.NotSignedOutNotice()
             }
             // An encrypted file of the app that can't be opened no longer stops the whole app: browsing and
@@ -132,6 +136,26 @@ fun AppRoot() {
             else -> key(active!!.account.key) { MainScaffold() }
         }
     }
+}
+
+/** You were signed in, and the saved sign-in can't be opened: what happened, or signing in again. */
+@Composable
+private fun SavedSignIn(shut: ShutSignIn) {
+    val c = LocalContext.current.container
+    val accounts by c.sessions.accounts.collectAsStateWithLifecycle()
+    var again by rememberSaveable(shut.account.key) { mutableStateOf(false) }
+    if (again) {
+        ServerSetupFlow(onDone = {}, onCancel = { again = false }, known = shut.account)
+        return
+    }
+    SavedSignInShut(
+        server = shut.account.serverName,
+        busy = shut.busy,
+        others = accounts.filter { it.key != shut.account.key }.map { it.key to "${it.userName} (${it.serverName})" },
+        onRetry = { c.sessions.retry() },
+        onOpen = { c.sessions.switchTo(it) },
+        onSignIn = { again = true },
+    )
 }
 
 /**
@@ -145,6 +169,7 @@ fun AppRoot() {
 internal fun UnreadableData(modifier: Modifier = Modifier) {
     val c = LocalContext.current.container
     var confirm by remember { mutableStateOf(false) }
+    val mayStartEmpty by c.dataMayStartEmpty.collectAsStateWithLifecycle()
     Box(modifier.fillMaxSize().padding(bottom = LocalBottomClearance.current)) {
         MessageView(
             Icons.Outlined.Lock,
@@ -152,9 +177,10 @@ internal fun UnreadableData(modifier: Modifier = Modifier) {
             stringResource(R.string.unreadable_body),
             actionLabel = stringResource(R.string.unreadable_retry),
             // In the app's own scope: this message goes away as soon as the files open, which mustn't stop the work halfway.
-            onAction = { c.appScope.launch { c.retryUnreadableData() } },
+            onAction = { c.retryUnreadableData() },
         )
-        TextButton(onClick = { confirm = true }, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp)) {
+        // Not while the phone only doesn't answer: after "Try again" failed too, or when the key is lost.
+        if (mayStartEmpty) TextButton(onClick = { confirm = true }, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp)) {
             Text(stringResource(R.string.unreadable_start_empty), color = CtrlColors.Muted)
         }
     }

@@ -45,7 +45,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val entry = repo.find(itemId) ?: return@withContext Result.failure()
         val account = c.sessions.accounts.value.firstOrNull { it.key == entry.accountKey }
             ?: return@withContext fail(itemId, str(R.string.account_was_signed_out))
-        // JellyCtrl restarted while the app lock is on: the token stays sealed until you unlock, so wait.
+        // JellyCtrl restarted while the app lock is on, or the phone can't open the token now: wait instead of giving up.
         if (c.sessions.isSealedNow(account)) return@withContext Result.retry()
         val client = c.sessions.clientFor(account) ?: return@withContext fail(itemId, str(R.string.account_token_unavailable))
 
