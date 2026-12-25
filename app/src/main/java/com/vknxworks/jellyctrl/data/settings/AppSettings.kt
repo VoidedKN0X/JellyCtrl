@@ -8,13 +8,15 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.vknxworks.jellyctrl.R
 import com.vknxworks.jellyctrl.data.appDataStore
-import com.vknxworks.jellyctrl.data.savePrefs
+import com.vknxworks.jellyctrl.data.NotSavedException
+import com.vknxworks.jellyctrl.data.auth.LastList
+import com.vknxworks.jellyctrl.data.auth.savedAccounts
+import com.vknxworks.jellyctrl.data.save
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import com.vknxworks.jellyctrl.str
 
@@ -142,17 +144,36 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         val legacy = listOf(booleanPreferencesKey("usage_stats"), booleanPreferencesKey("usage_stats_asked"))
     }
 
-    val settings: StateFlow<AppSettings> = context.appDataStore.data
-        .map { it.toSettings() }
-        .stateIn(scope, SharingStarted.Eagerly, AppSettings())
+    /** The copy of the list of accounts. */
+    internal val lastAccounts = LastList(java.io.File(context.noBackupFilesDir, "accounts.copy"))
+
+    /**
+     * The settings and the accounts. While they can't be read, the settings are the defaults with everything that hides something
+     * on, and the accounts aren't known: that is never "signed out". Nobody else reads or writes the file.
+     */
+    val safe = SafePrefs(
+        context.appDataStore,
+        java.io.File(context.filesDir, "datastore/jellyctrl.preferences_pb"),
+        usable = { p -> lastAccounts.usable(p[stringPreferencesKey("accounts")], ::savedAccounts) },
+    ) {
+        it[K.hideScreenshots] = true
+        it[K.hideRecents] = true
+        it[K.remoteControl] = false
+    }
+
+    private val now = RealSettings(safe, scope) { it.toSettings() }
+    val settings: StateFlow<AppSettings> = now.settings
+
+    /** False while [settings] are only the careful ones. The accounts are read after this, and without them nothing is sent. */
+    val real: StateFlow<Boolean> = now.real
 
     init {
         // Delete what the removed optional stats stored, so nothing of them stays on the phone.
-        scope.launch { runCatching { context.savePrefs { p -> K.legacy.forEach { p.remove(it) } } } }
+        scope.launch { runCatching { safe.save { p -> K.legacy.forEach { p.remove(it) } } } }
     }
 
-    /** The stored settings as they're read and changed, without [settings]' placeholder defaults at start-up. */
-    val stored: Flow<AppSettings> = context.appDataStore.data.map { it.toSettings() }
+    /** The stored settings as they're read and changed, without [settings]' placeholder defaults at start-up. Waits while they can't be read. */
+    val stored: Flow<AppSettings> = safe.data.map { it.toSettings() }
 
     private fun Preferences.toSettings() = AppSettings(
         engine = enumOr(this[K.engine], PlayerEngineChoice.AUTO),
@@ -184,8 +205,22 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         hideRecents = this[K.hideRecents] ?: this[K.hideScreens] ?: false,
     )
 
+    /**
+     * For decisions that can't wait: the stored settings, or the careful ones while those can't be read.
+     */
+    suspend fun current(): AppSettings = safe.dataOrCautious.first().toSettings()
+
+    /** Signed out of the last one: settings that were set aside may still hold a sign-in, so they go. Throws when they don't. */
+    fun dropAsides() {
+        val left = java.io.File(context.filesDir, "datastore").listFiles().orEmpty().filter { ".unreadable-" in it.name }.filterNot { it.delete() }
+        if (left.isNotEmpty()) throw NotSavedException(java.io.IOException("can't delete ${left.first().name}"))
+    }
+
+    /** Something that couldn't be read was set aside: what is missing now may be in it, so nothing is cleaned up for that. */
+    fun hasAside(): Boolean = java.io.File(context.filesDir, "datastore").list().orEmpty().any { ".unreadable-" in it }
+
     suspend fun update(transform: (AppSettings) -> AppSettings) {
-        context.savePrefs { p ->
+        safe.save { p ->
             val s = transform(p.toSettings())
             p[K.engine] = s.engine.name
             p[K.maxBitrate] = s.maxBitrateMbps

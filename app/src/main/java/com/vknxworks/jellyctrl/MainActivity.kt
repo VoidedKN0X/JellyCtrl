@@ -66,6 +66,7 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = signalBars(dark), navigationBarStyle = signalBars(dark))
                 onDispose { }
             }
+            val unreadable by c.settings.safe.unreadable.collectAsStateWithLifecycle()
             val stored by c.settings.stored.collectAsState(initial = null)
             // Until the settings are read, trust the synchronous read made at start-up.
             val lockSetting = stored?.appLock ?: c.lockAtStart
@@ -88,7 +89,13 @@ class MainActivity : ComponentActivity() {
                     // from TalkBack too.
                     if (!locked) {
                         Box(if (covered) Modifier.fillMaxSize().clearAndSetSemantics { } else Modifier.fillMaxSize()) {
-                            savedRoot.SaveableStateProvider("root") { AppRoot() }
+                            when {
+                                // Without the accounts there is nothing to go on with: this stays until they can be read, or
+                                // you start over.
+                                unreadable -> com.vknxworks.jellyctrl.ui.components.SettingsNotice({}, c.settings.safe::tryAgain) { c.settings.safe.startOver() }
+                                // Whether an older lock still waits for its PIN is known with the settings, not before.
+                                stored != null -> savedRoot.SaveableStateProvider("root") { AppRoot() }
+                            }
                         }
                     }
                     // Leaving the app (Back, swiped away) can lock it while this activity is already finishing:

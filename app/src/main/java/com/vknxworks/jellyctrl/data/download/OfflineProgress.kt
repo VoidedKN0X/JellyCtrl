@@ -176,12 +176,14 @@ class OfflineProgressStore(private val context: Context, private val scope: Coro
 class ProgressSyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val c = applicationContext.container
-        c.sessions.loaded.filter { it }.first()
+        // The settings can't be read, and the accounts with them: nothing is known of them now.
+        if (!c.sessions.loadedOrNot()) return Result.retry()
         var retry = false
         for (key in c.offlineProgress.accounts()) {
             val account = c.sessions.accounts.value.firstOrNull { it.key == key }
             if (account == null) {
-                c.offlineProgress.forget(key)
+                // Not when a list of accounts was set aside: this one may be in it, and come back when you sign in again.
+                if (!c.sessions.mayMissSome() && !c.settings.hasAside()) c.offlineProgress.forget(key)
                 continue
             }
             // The app lock keeps the sign-in sealed until you unlock, or the phone can't open it now: try again later.

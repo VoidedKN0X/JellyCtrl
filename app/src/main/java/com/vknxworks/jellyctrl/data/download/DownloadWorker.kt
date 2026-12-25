@@ -35,7 +35,8 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         val itemId = inputData.getString(KEY_ITEM_ID) ?: return@withContext Result.failure()
-        c.sessions.loaded.filter { it }.first()
+        // The settings can't be read, and the accounts with them: nothing is known of them now.
+        if (!c.sessions.loadedOrNot()) return@withContext Result.retry()
         // The worker may start the app cold: wait until the download list was read (and decrypted).
         repo.awaitLoaded()
         // The list is encrypted and can't be opened right now: nothing of it is known and nothing may be written
