@@ -153,7 +153,7 @@ private fun SavedSignIn(shut: ShutSignIn) {
         busy = shut.busy,
         others = accounts.filter { it.key != shut.account.key }.map { it.key to "${it.userName} (${it.serverName})" },
         onRetry = { c.sessions.retry() },
-        onOpen = { c.sessions.switchTo(it) },
+        onOpen = { c.change { c.sessions.switchTo(it) } },
         onSignIn = { again = true },
     )
 }

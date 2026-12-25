@@ -2,14 +2,15 @@ package com.vknxworks.jellyctrl.data.auth
 
 import android.content.Context
 import android.os.Build
-import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.vknxworks.jellyctrl.data.api.AuthenticationResult
 import com.vknxworks.jellyctrl.data.api.JellyfinClient
 import com.vknxworks.jellyctrl.data.api.PlainJson
 import com.vknxworks.jellyctrl.data.api.logout
 import com.vknxworks.jellyctrl.data.api.postCapabilities
+import com.vknxworks.jellyctrl.data.NotSavedException
 import com.vknxworks.jellyctrl.data.appDataStore
+import com.vknxworks.jellyctrl.data.savePrefs
 import com.vknxworks.jellyctrl.data.lock.LockVault
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -139,15 +140,19 @@ class SessionManager(
         scope.launch { load() }
     }
 
+    /** A saved list of accounts that couldn't be read. */
+    @Volatile private var damaged: String? = null
+
     private suspend fun load() = mutex.withLock {
         val prefs = context.appDataStore.data.first()
         installId = prefs[installIdKey] ?: UUID.randomUUID().toString().also { id ->
-            context.appDataStore.edit { it[installIdKey] = id }
+            runCatching { context.savePrefs { it[installIdKey] = id } }
         }
         val list = prefs[accountsKey]?.let { saved ->
             runCatching { PlainJson.decodeFromString(ListSerializer(Account.serializer()), saved) }.getOrElse {
-                // Damaged: kept, or the next change would take its place.
-                context.appDataStore.edit { it.keepAside(ASIDE, saved, System.currentTimeMillis()) }
+                // Damaged: kept, or the next change would take its place. With a full storage, together with that change.
+                damaged = saved
+                runCatching { context.savePrefs { it.keepAside(ASIDE, saved, System.currentTimeMillis()) } }
                 null
             }
         }.orEmpty()
@@ -330,7 +335,7 @@ class SessionManager(
 
     suspend fun switchTo(key: String) = mutex.withLock {
         val acc = _accounts.value.firstOrNull { it.key == key } ?: return@withLock
-        context.appDataStore.edit { it[activeKey] = key }
+        context.savePrefs { it[activeKey] = key }
         activate(acc)
     }
 
@@ -362,7 +367,12 @@ class SessionManager(
         mutex.withLock {
             val acc = _active.value?.account ?: return
             val remaining = _accounts.value.filterNot { it.key == acc.key }
-            persist(remaining, remaining.firstOrNull()?.key)
+            // With a full storage it is tried again the next time the server refuses.
+            try {
+                persist(remaining, remaining.firstOrNull()?.key)
+            } catch (e: NotSavedException) {
+                return
+            }
             remaining.firstOrNull()?.let { activate(it) } ?: none()
         }
         clearCachedImages()
@@ -398,8 +408,9 @@ class SessionManager(
     }
 
     private suspend fun persist(list: List<Account>, activeId: String?) {
-        _accounts.value = list
-        context.appDataStore.edit { prefs ->
+        // Saved first: when that fails, everything stays as it was.
+        context.savePrefs { prefs ->
+            damaged?.let { prefs.keepAside(ASIDE, it, System.currentTimeMillis()) }
             prefs[accountsKey] = PlainJson.encodeToString(ListSerializer(Account.serializer()), list)
             if (activeId != null) {
                 prefs[activeKey] = activeId
@@ -407,6 +418,8 @@ class SessionManager(
                 prefs.remove(activeKey)
             }
         }
+        damaged = null
+        _accounts.value = list
     }
 
     private companion object {

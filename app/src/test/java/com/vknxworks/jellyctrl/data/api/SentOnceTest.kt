@@ -1,0 +1,68 @@
+package com.vknxworks.jellyctrl.data.api
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.runBlocking
+import okhttp3.OkHttpClient
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.concurrent.thread
+
+/** A server that takes a change and ends the connection without an answer must have got it once. */
+class SentOnceTest {
+    /** How many times the server took a change ([kept]: over a connection that was used before). */
+    private fun taken(kept: Boolean, change: suspend (Int, OkHttpClient) -> Unit): Int {
+        val taken = AtomicInteger()
+        val server = ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))
+        thread(isDaemon = true) {
+            while (true) {
+                val c = runCatching { server.accept() }.getOrNull() ?: break
+                thread(isDaemon = true) {
+                    runCatching {
+                        val r = c.getInputStream().bufferedReader()
+                        while (true) {
+                            val head = generateSequence { r.readLine()?.ifEmpty { null } }.toList().ifEmpty { break }
+                            if (!head[0].startsWith("GET")) {
+                                repeat(head.firstOrNull { it.startsWith("Content-Length: ") }?.substringAfter(": ")?.toInt() ?: 0) { r.read() }
+                                taken.incrementAndGet()
+                                break
+                            }
+                            c.getOutputStream().write("HTTP/1.1 200 OK\r\nContent-Length: ${PONG.length}\r\n\r\n$PONG".toByteArray())
+                        }
+                    }
+                    runCatching { c.close() }
+                }
+            }
+        }
+        val http = OkHttpClient()
+        try {
+            runBlocking {
+                if (kept) runCatching { (1..3).map { async(Dispatchers.IO) { client(server.localPort, http).getText("System/Info/Public") } }.awaitAll() }
+                val error = runCatching { change(server.localPort, http) }.exceptionOrNull()
+                assertTrue(error != null) // Its text needs the app, which a unit test has not.
+            }
+        } finally {
+            server.close()
+        }
+        return taken.get()
+    }
+
+    private fun client(port: Int, http: OkHttpClient) = JellyfinClient("http://127.0.0.1:$port", "token", "u1", "d1", "phone", http)
+
+    @Test fun aChangeGoesOutOnce() {
+        for (kept in listOf(false, true)) {
+            assertEquals(1, taken(kept) { port, http -> client(port, http).addToPlaylist("1", listOf("2")) })
+            assertEquals(1, taken(kept) { port, http -> client(port, http).restartServer() })
+            assertEquals(1, taken(kept) { port, http -> client(port, http).deleteItem("1") })
+        }
+    }
+
+    private companion object {
+        const val PONG = "{}"
+    }
+}

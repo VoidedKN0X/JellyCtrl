@@ -95,7 +95,7 @@ fun SettingsScreen() {
     val scope = rememberCoroutineScope()
     val nav = com.vknxworks.jellyctrl.ui.nav.LocalNavigator.current
     val s by c.settings.settings.collectAsStateWithLifecycle()
-    fun update(t: (AppSettings) -> AppSettings) { scope.launch { c.settings.update(t) } }
+    fun update(t: (AppSettings) -> AppSettings) { c.change { c.settings.update(t) } }
 
     // Language and subtitle preferences live on the server, in the user's configuration.
     val userCfg = rememberLoader("user-config") { c.api.currentUserRaw()["Configuration"] as? JsonObject ?: JsonObject(emptyMap()) }

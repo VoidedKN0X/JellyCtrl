@@ -76,7 +76,7 @@ fun HomeLayoutScreen() {
     val c = LocalContext.current.container
     val scope = rememberCoroutineScope()
     val s by c.settings.settings.collectAsStateWithLifecycle()
-    fun update(t: (AppSettings) -> AppSettings) { scope.launch { c.settings.update(t) } }
+    fun update(t: (AppSettings) -> AppSettings) { c.change { c.settings.update(t) } }
 
     Scaffold(
         modifier = Modifier.pulseBackground(),

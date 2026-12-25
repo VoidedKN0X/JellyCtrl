@@ -742,11 +742,11 @@ private fun SubtitleLook(vm: PlayerViewModel, onDismiss: () -> Unit) {
     Column {
         SheetHeader(stringResource(R.string.subtitle_size))
         ChipLine(SUBTITLE_SIZES.map { stringResource(R.string.subtitle_size_x, it) }, SUBTITLE_SIZES.indexOf(settings.subtitleSizePercent)) { i ->
-            scope.launch { c.settings.update { it.copy(subtitleSizePercent = SUBTITLE_SIZES[i]) } }
+            c.change { c.settings.update { it.copy(subtitleSizePercent = SUBTITLE_SIZES[i]) } }
         }
         SheetHeader(stringResource(R.string.subtitle_colour))
         ChipLine(SubtitleColor.entries.map { stringResource(it.label) }, settings.subtitleColor.ordinal) { i ->
-            scope.launch { c.settings.update { it.copy(subtitleColor = SubtitleColor.entries[i]) } }
+            c.change { c.settings.update { it.copy(subtitleColor = SubtitleColor.entries[i]) } }
         }
         SheetHeader(stringResource(R.string.subtitle_timing))
         if (engine?.supportsSubtitleDelay == true) {

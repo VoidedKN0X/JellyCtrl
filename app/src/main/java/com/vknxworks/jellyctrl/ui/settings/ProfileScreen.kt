@@ -350,7 +350,7 @@ fun AccountsScreen() {
                             },
                             icon = if (isActive) Icons.Filled.CheckCircle else Icons.Outlined.Person,
                             iconTint = if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            onClick = if (isActive) null else ({ scope.launch { c.sessions.switchTo(a.key) }; Unit }),
+                            onClick = if (isActive) null else ({ c.change { c.sessions.switchTo(a.key) } }),
                         ) {
                             IconButton(onClick = { signOut = a.key }) {
                                 Icon(Icons.AutoMirrored.Outlined.Logout, stringResource(R.string.sign_out_x_2, a.userName), tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -372,7 +372,7 @@ fun AccountsScreen() {
             onDismissRequest = { signOut = null },
             title = { Text(stringResource(R.string.sign_out_x, acc?.userName.orEmpty())) },
             text = { Text(stringResource(R.string.this_signs_the_account_out_on)) },
-            confirmButton = { TextButton(onClick = { signOut = null; scope.launch { c.sessions.signOut(key) } }) { Text(stringResource(R.string.sign_out)) } },
+            confirmButton = { TextButton(onClick = { signOut = null; c.change { c.sessions.signOut(key) } }) { Text(stringResource(R.string.sign_out)) } },
             dismissButton = { TextButton(onClick = { signOut = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }

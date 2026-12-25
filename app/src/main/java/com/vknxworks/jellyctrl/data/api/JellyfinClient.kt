@@ -50,6 +50,9 @@ val PlainJson: Json = Json {
 
 class ApiException(val code: Int, message: String) : IOException(message)
 
+/** A change went out, but no answer came: it may have been carried out. */
+class NoAnswerException(message: String) : IOException(message)
+
 /**
  * Thin, typed wrapper over the Jellyfin HTTP API for one server + (optionally) one signed-in user.
  * Endpoint methods live in the extension files next to this one.
@@ -134,14 +137,22 @@ class JellyfinClient(
         params: Map<String, Any?> = emptyMap(),
         body: RequestBody? = null,
     ): String = withContext(Dispatchers.IO) {
-        val reqBody = body ?: if (method == "POST" || method == "PUT") EMPTY_BODY else null
+        // A change goes out once: OkHttp would repeat it by itself when the connection ends before the answer.
+        val once = if (method == "GET" || onlyAsks(path)) null else Once(body ?: EMPTY_BODY)
+        val reqBody = once ?: body ?: if (method == "POST") EMPTY_BODY else null
         val request = Request.Builder()
             .url(url(path, params))
             .header("Authorization", authHeader)
             .header("Accept", "application/json")
             .method(method, reqBody)
             .build()
-        http.newCall(request).await().use { resp ->
+        val answer = try {
+            http.newCall(request).await()
+        } catch (e: IOException) {
+            if (once?.sent == true) throw NoAnswerException(str(R.string.no_answer_check_first))
+            throw e
+        }
+        answer.use { resp ->
             val text = resp.body?.string().orEmpty()
             if (!resp.isSuccessful) {
                 val msg = when (resp.code) {
@@ -155,6 +166,9 @@ class JellyfinClient(
             text
         }
     }
+
+    /** These are a POST, but only ask for something or sign in. */
+    private fun onlyAsks(path: String) = path.startsWith("Users/Authenticate") || path.startsWith("QuickConnect/") || path.endsWith("/PlaybackInfo")
 
     suspend inline fun <reified T> get(path: String, params: Map<String, Any?> = emptyMap()): T =
         decode(execute("GET", path, params))

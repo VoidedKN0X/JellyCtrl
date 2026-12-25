@@ -1,5 +1,8 @@
 package com.vknxworks.jellyctrl
 
+import kotlinx.coroutines.CancellationException
+import com.vknxworks.jellyctrl.ui.components.friendlyMessage
+import android.widget.Toast
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -130,6 +133,19 @@ class AppContainer(val context: Context) {
 
     /** The app lock is on, either with a PIN or still the old one waiting for a PIN. */
     val lockEnabled: Boolean get() = vault.enabled || settings.settings.value.appLock
+
+    /** Runs [change] to its end, also when its screen is left; a change that can't be saved is said, not a crash. */
+    fun change(change: suspend () -> Unit) {
+        appScope.launch(Dispatchers.Main) {
+            try {
+                change()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Toast.makeText(context, e.friendlyMessage(), Toast.LENGTH_LONG).show()
+            }
+        }
+    }
 
     /** Turns the app lock on with [pin]: the PIN seals the saved sign-ins from now on. */
     suspend fun enableLock(pin: String) {
