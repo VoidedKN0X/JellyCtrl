@@ -153,6 +153,8 @@ class JellyfinClient(
             throw e
         }
         answer.use { resp ->
+            // Code 0: whatever the reading was answered with isn't about the change.
+            if (once != null && turnedIntoARead(resp, method)) throw ApiException(0, str(R.string.error_change_redirected, resp.request.url.host))
             val text = resp.body?.string().orEmpty()
             if (!resp.isSuccessful) {
                 val msg = when (resp.code) {

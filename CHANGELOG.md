@@ -13,6 +13,7 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 - **Damaged settings no longer count as none.** The accounts are in the same file as the settings. When it couldn't be read, JellyCtrl could close at the start or look signed out with the standard settings. Now it says so, changes nothing, and lets you try again or start over. Until then "Hide in screenshots" and "Hide in recent apps" count as on, and other devices can't control this phone. A file that is only unreadable for a moment is tried again by itself.
 - The last good list of accounts is also kept in a copy. When the settings file is damaged or cut off, they come back from it, with their sign-ins as encrypted as before.
 - How far you watched offline is no longer dropped when the list of accounts was damaged.
+- **A change that the media server sends on to another address is no longer taken for done.** Deleting something, or marking it as watched, was then answered with "ok" although nothing had happened. JellyCtrl now says that it wasn't carried out.
 
 ### Security
 - **The app lock only goes off once that is saved.** On a phone with full storage, turning it off could delete its keys although "off" wasn't saved, and at the next start no PIN opened the lock any more. Now the lock stays on, your PIN keeps working, and JellyCtrl says so.
