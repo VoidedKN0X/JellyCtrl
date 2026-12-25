@@ -1066,19 +1066,24 @@ class PlayerViewModel(
         block: suspend com.vknxworks.jellyctrl.data.api.JellyfinClient.(ProgressReport) -> Unit,
     ) {
         val r = currentReport() ?: return
+        val at = System.currentTimeMillis()
         val offlinePlay = playback?.offline == true
         val it = item
+        fun account() = c.downloads.find(r.itemId)?.accountKey ?: c.sessions.active.value?.account?.key
         fun keepForLater() {
             if (!offlinePlay || it == null) return
-            val account = c.downloads.find(it.id)?.accountKey ?: c.sessions.active.value?.account?.key ?: return
-            c.offlineProgress.record(account, it.id, r.positionTicks, it.runTimeTicks)
+            c.offlineProgress.record(account() ?: return, it.id, r.positionTicks, it.runTimeTicks, at)
         }
         val cl = client
         if (cl == null || (offlinePlay && !c.isOnline())) {
             keepForLater()
             return
         }
-        c.playReports.send(kind, r.itemId, done = { cl.done() }, failed = ::keepForLater) { cl.block(r) }
+        c.playReports.send(kind, r.itemId, done = { cl.done() }, failed = ::keepForLater) {
+            cl.block(r)
+            // "Started" isn't a place yet.
+            if (kind != PlayReports.Kind.START) account()?.let { a -> c.offlineProgress.arrived(a, r.itemId, at) }
+        }
     }
 
     private fun sendProgress() {

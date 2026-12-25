@@ -31,6 +31,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.io.File
 import java.time.Instant
+import java.util.concurrent.ConcurrentHashMap
 
 /** Where a download watched offline got to, waiting to be sent to the server. */
 @Serializable
@@ -82,7 +83,7 @@ object ProgressRules {
  * Playback of downloads while offline: positions and "watched" are kept on the phone and sent to
  * Jellyfin by [ProgressSyncWorker] as soon as there's a connection.
  */
-class OfflineProgressStore(private val context: Context, private val scope: CoroutineScope, keys: DataKeyStore) {
+class OfflineProgressStore(dir: File, scope: CoroutineScope, keys: DataKeyStore, private val scheduleSync: () -> Unit) {
     private val _pending = MutableStateFlow<List<PendingProgress>>(emptyList())
     val pending: StateFlow<List<PendingProgress>> = _pending.asStateFlow()
 
@@ -92,7 +93,7 @@ class OfflineProgressStore(private val context: Context, private val scope: Coro
      */
     private val kept = Kept(
         KeptFile(
-            context.filesDir, "offline-progress.json", keys, emptyList(),
+            dir, "offline-progress.json", keys, emptyList(),
             { PlainJson.decodeFromString(ListSerializer(PendingProgress.serializer()), it) },
             { PlainJson.encodeToString(ListSerializer(PendingProgress.serializer()), it) }, ProgressRules::together,
         ),
@@ -118,10 +119,23 @@ class OfflineProgressStore(private val context: Context, private val scope: Coro
     /** "Start empty" after [unreadable]: the file is kept under another name, not deleted. */
     suspend fun startEmpty(): Boolean = kept.startEmpty()
 
-    fun record(accountKey: String, itemId: String, positionTicks: Long, runtimeTicks: Long?) {
-        val p = PendingProgress(accountKey, itemId, positionTicks, runtimeTicks, System.currentTimeMillis())
-        kept.post { ProgressRules.merge(it, p).takeLast(ProgressRules.MAX_PENDING) }
+    /** When the newest place the server got in this run was watched, per account and item. */
+    private val arrived = ConcurrentHashMap<Pair<String, String>, Long>()
+
+    private fun known(p: PendingProgress) = (arrived[p.accountKey to p.itemId] ?: Long.MIN_VALUE) >= p.at
+
+    /** Keeps a place that didn't reach the server, watched at [at]; not when the server has got a newer one meanwhile. */
+    fun record(accountKey: String, itemId: String, positionTicks: Long, runtimeTicks: Long?, at: Long) {
+        val p = PendingProgress(accountKey, itemId, positionTicks, runtimeTicks, at)
+        kept.post { if (known(p)) it else ProgressRules.merge(it, p).takeLast(ProgressRules.MAX_PENDING) }
         scheduleSync()
+    }
+
+    /** The server got a place that was watched at [at]: an older one that still waits here must not go over it. */
+    fun arrived(accountKey: String, itemId: String, at: Long) {
+        arrived.merge(accountKey to itemId, at, ::maxOf)
+        // Only written when there is something to drop; what slips past this is dropped in [flush].
+        if (_pending.value.any(::known)) kept.post { list -> list.filterNot(::known) }
     }
 
     /** Sends everything waiting for [accountKey] with [client]. Returns false when something has to be tried again later. */
@@ -129,7 +143,7 @@ class OfflineProgressStore(private val context: Context, private val scope: Coro
         kept.ready.first { it }
         var ok = true
         _pending.value.filter { it.accountKey == accountKey }.forEach { p ->
-            val update = ProgressRules.toUpdate(p)
+            val update = if (known(p)) null else ProgressRules.toUpdate(p)
             val sent = if (update == null) true else try {
                 client.postUnit(
                     "UserItems/${p.itemId}/UserData",
@@ -162,14 +176,6 @@ class OfflineProgressStore(private val context: Context, private val scope: Coro
 
     /** Signing out of [accountKey]. */
     fun forget(accountKey: String) = kept.post { list -> list.filterNot { it.accountKey == accountKey } }
-
-    private fun scheduleSync() {
-        val req = OneTimeWorkRequestBuilder<ProgressSyncWorker>()
-            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-            .addTag(ProgressSyncWorker.TAG)
-            .build()
-        WorkManager.getInstance(context).enqueueUniqueWork(ProgressSyncWorker.NAME, ExistingWorkPolicy.REPLACE, req)
-    }
 }
 
 /** Sends the positions of downloads watched offline once the phone is online. */
@@ -197,5 +203,13 @@ class ProgressSyncWorker(context: Context, params: WorkerParameters) : Coroutine
     companion object {
         const val NAME = "jellyctrl-progress-sync"
         const val TAG = "jellyctrl-progress-sync"
+
+        fun schedule(context: Context) {
+            val req = OneTimeWorkRequestBuilder<ProgressSyncWorker>()
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .addTag(TAG)
+                .build()
+            WorkManager.getInstance(context).enqueueUniqueWork(NAME, ExistingWorkPolicy.REPLACE, req)
+        }
     }
 }

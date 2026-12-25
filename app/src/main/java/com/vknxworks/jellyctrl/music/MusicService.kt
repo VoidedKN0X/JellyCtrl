@@ -89,7 +89,9 @@ class MusicService : MediaSessionService() {
         itemId: String,
         block: suspend com.vknxworks.jellyctrl.data.api.JellyfinClient.(ProgressReport) -> Unit,
     ) {
-        val client = container.sessions.active.value?.client ?: return
+        val active = container.sessions.active.value ?: return
+        val client = active.client
+        val at = System.currentTimeMillis()
         val r = ProgressReport(
             itemId = itemId,
             mediaSourceId = itemId,
@@ -105,9 +107,13 @@ class MusicService : MediaSessionService() {
             // A downloaded song played offline: its position (or "played") is sent once online again.
             val entry = container.downloads.find(itemId)
             if (entry?.status == com.vknxworks.jellyctrl.data.download.DownloadStatus.DONE) {
-                container.offlineProgress.record(entry.accountKey, itemId, r.positionTicks, runtimeTicks)
+                container.offlineProgress.record(entry.accountKey, itemId, r.positionTicks, runtimeTicks, at)
             }
-        }) { client.block(r) }
+        }) {
+            client.block(r)
+            // "Started" isn't a place yet.
+            if (kind != PlayReports.Kind.START) container.offlineProgress.arrived(container.downloads.find(itemId)?.accountKey ?: active.account.key, itemId, at)
+        }
     }
 
     private fun startReport(player: Player, item: MediaItem) {

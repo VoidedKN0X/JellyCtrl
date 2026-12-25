@@ -94,10 +94,12 @@ class AppContainer(val context: Context) {
     val downloads = DownloadRepository(context, appScope, dataKeys)
 
     /** Positions of downloads watched offline, sent to the server once online. */
+    val offlineProgress = com.vknxworks.jellyctrl.data.download.OfflineProgressStore(context.filesDir, appScope, dataKeys) {
+        com.vknxworks.jellyctrl.data.download.ProgressSyncWorker.schedule(context)
+    }
+
     /** Playback reports to the server, in the order they happened. */
     val playReports = com.vknxworks.jellyctrl.player.PlayReports(appScope)
-
-    val offlineProgress = com.vknxworks.jellyctrl.data.download.OfflineProgressStore(context, appScope, dataKeys)
 
     /**
      * An encrypted file of the app (the download list or the offline positions) can't be opened. Nothing is
