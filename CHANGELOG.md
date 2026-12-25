@@ -4,6 +4,22 @@ What changed in each JellyCtrl release. Every release on the [Releases page](htt
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.18.2 (2026-12-25)
+
+Checked before this release was published, on a Samsung Galaxy S9 with a made-up media server. A build like the released one, updated from 0.18.1 with the app lock on: the PIN and the sign-in were kept, also after a restart, and a wrong PIN was refused. A test build with made-up failures of the secure keys and a made-up fingerprint: with the PIN's key failing, nothing on the phone changed, and the PIN worked again once the key did; the fingerprint opened the lock and a new PIN was chosen; with the fingerprint failing too, the reset kept the server, and JellyCtrl then said that the saved sign-in can't be opened. Signing in again worked with just the password typed, and was kept after a restart. Not tried with JellyCtrl: secure storage that only doesn't answer for a moment, lists of downloads and offline progress that can't be opened, a server with addresses that lead nowhere, the message for a sign-in that can't be saved, a phone that really lost its key, a real fingerprint, the reset with a real screen lock, a real media server, a save that fails because the phone can't replace a file, and the new pages in Dutch, German and French.
+
+### Fixed
+- **"Wrong PIN" for the right PIN after a phone update.** The PIN is checked with a key in the phone's secure hardware, and after a system update some phones can't use that key any more. JellyCtrl now asks the hardware itself. If the key is lost, the lock screen says so, your fingerprint opens it, and you choose a PIN again. Without a fingerprint, the phone's screen lock lets you reset the lock and keep everything but the saved sign-in. If the secure storage only didn't answer, it says that instead of counting a wrong try.
+- **A saved sign-in that can't be opened no longer looks like signed out.** JellyCtrl says what happened, keeps it exactly as it was saved, and tries again by itself. You can also sign in again; the address and name are filled in.
+- **The list of downloads, and how far you watched offline, are kept when they can't be opened**, and join the new ones when they open again. Downloads wait instead of failing.
+- When the phone's secure storage can't save your sign-in, JellyCtrl says so instead of giving a technical or general error.
+- When a server has several addresses and the first ones lead nowhere, which can happen with a VPN, JellyCtrl tries them side by side instead of waiting for one after the other.
+
+### Security
+- New keys for the PIN and your sign-in are no longer made in the separate security chip but in the phone's ordinary secure hardware, and a key that still works moves over by itself. This gives up some protection against someone who takes the phone apart, for keys that survive a phone update.
+- Without a key, the list of downloads is not saved, and never saved unencrypted.
+- A key is only replaced after the new copy was read back and opened, and nothing is deleted before that.
+
 ## v0.18.1 (2026-12-23)
 
 Checked on a test phone (Galaxy S9, Android 16) with test builds of this version, a stand-in server and made-up films and music: the update over 0.18.0 keeps the sign-in and the PIN; a reset that was cut off right after confirming is finished at the next start, with the data gone and the lock off; a normal reset; the library rows with a real tap, before and after, and in English, German, French and Dutch; opening a card with a tap and a long press. Quick Connect left waiting in the background, three runs of 15 seconds of each version: five questions to the server each time in 0.18.0, none now, and after approving while away it signs in by itself on return. Music plays on in the background as before. Not tried on the phone: the search for servers on your network (nothing changed in it), and a reset where something can't be deleted.
