@@ -163,6 +163,8 @@ class JellyfinClient(
                 }
                 throw ApiException(resp.code, msg)
             }
+            // A page from something in between (a proxy's sign-in) isn't the server's answer, also with "200 OK".
+            if (once != null && text.trimStart().startsWith("<")) throw ApiException(resp.code, str(R.string.page_answered))
             text
         }
     }
