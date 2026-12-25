@@ -94,6 +94,9 @@ class AppContainer(val context: Context) {
     val downloads = DownloadRepository(context, appScope, dataKeys)
 
     /** Positions of downloads watched offline, sent to the server once online. */
+    /** Playback reports to the server, in the order they happened. */
+    val playReports = com.vknxworks.jellyctrl.player.PlayReports(appScope)
+
     val offlineProgress = com.vknxworks.jellyctrl.data.download.OfflineProgressStore(context, appScope, dataKeys)
 
     /**

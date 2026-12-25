@@ -10,6 +10,7 @@ CHECKED_LINE
 
 ### Fixed
 - **A settings file never holds the standard settings in place of yours.** While your settings couldn't be read, "Save settings to a file" wrote the ones that count meanwhile and said it had worked. The same could happen when Android ended JellyCtrl while you picked the file. Now JellyCtrl waits until your settings have been read, and saves nothing and says so when they can't be.
+- **The server remembers the right place.** On a slow connection two messages about how far you were could overtake each other, so the server could keep an older place or go on thinking you were still playing. They now go one after the other, with "stopped" last, for films and music.
 
 ## v0.18.3 (2026-12-25)
 

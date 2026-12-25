@@ -996,7 +996,7 @@ class PlayerViewModel(
 
             if (!reportedStart && !st.buffering && st.durationMs > 0 || !reportedStart && st.positionMs > 0) {
                 reportedStart = true
-                report { reportStart(it) }
+                report(PlayReports.Kind.START) { reportStart(it) }
             }
 
             val posTicks = st.positionMs.msToTicks()
@@ -1060,7 +1060,11 @@ class PlayerViewModel(
      * Sends a playback report. A download watched offline is noted on the phone instead (its position,
      * and "watched" near the end), and sent to the server once the phone is online again.
      */
-    private fun report(block: suspend com.vknxworks.jellyctrl.data.api.JellyfinClient.(ProgressReport) -> Unit) {
+    private fun report(
+        kind: PlayReports.Kind,
+        done: suspend com.vknxworks.jellyctrl.data.api.JellyfinClient.() -> Unit = {},
+        block: suspend com.vknxworks.jellyctrl.data.api.JellyfinClient.(ProgressReport) -> Unit,
+    ) {
         val r = currentReport() ?: return
         val offlinePlay = playback?.offline == true
         val it = item
@@ -1074,22 +1078,24 @@ class PlayerViewModel(
             keepForLater()
             return
         }
-        c.appScope.launch { runCatching { cl.block(r) }.onFailure { keepForLater() } }
+        c.playReports.send(kind, r.itemId, done = { cl.done() }, failed = ::keepForLater) { cl.block(r) }
     }
 
     private fun sendProgress() {
-        if (reportedStart) report { reportProgress(it) }
+        if (reportedStart) report(PlayReports.Kind.PROGRESS) { reportProgress(it) }
     }
 
     private fun reportStop() {
         if (!reportedStart) return
         reportedStart = false
         val pb = playback
-        report { r ->
-            reportStopped(r)
-            if (pb != null && pb.isTranscoding) pb.playSessionId?.let { stopEncoding(it) }
-            pb?.source?.liveStreamId?.let { closeLiveStream(it) }
-        }
+        report(
+            PlayReports.Kind.STOP,
+            done = {
+                if (pb != null && pb.isTranscoding) pb.playSessionId?.let { stopEncoding(it) }
+                pb?.source?.liveStreamId?.let { closeLiveStream(it) }
+            },
+        ) { reportStopped(it) }
     }
 
     override fun onCleared() {

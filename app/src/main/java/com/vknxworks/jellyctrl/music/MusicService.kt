@@ -19,6 +19,7 @@ import com.vknxworks.jellyctrl.data.api.msToTicks
 import com.vknxworks.jellyctrl.data.api.reportProgress
 import com.vknxworks.jellyctrl.data.api.reportStart
 import com.vknxworks.jellyctrl.data.api.reportStopped
+import com.vknxworks.jellyctrl.player.PlayReports
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -82,7 +83,12 @@ class MusicService : MediaSessionService() {
         }
     }
 
-    private fun report(player: Player, itemId: String, block: suspend com.vknxworks.jellyctrl.data.api.JellyfinClient.(ProgressReport) -> Unit) {
+    private fun report(
+        kind: PlayReports.Kind,
+        player: Player,
+        itemId: String,
+        block: suspend com.vknxworks.jellyctrl.data.api.JellyfinClient.(ProgressReport) -> Unit,
+    ) {
         val client = container.sessions.active.value?.client ?: return
         val r = ProgressReport(
             itemId = itemId,
@@ -95,32 +101,30 @@ class MusicService : MediaSessionService() {
             subtitleStreamIndex = null,
         )
         val runtimeTicks = player.duration.takeIf { it > 0 }?.msToTicks()
-        container.appScope.launch {
-            runCatching { client.block(r) }.onFailure {
-                // A downloaded song played offline: its position (or "played") is sent once online again.
-                val entry = container.downloads.find(itemId)
-                if (entry?.status == com.vknxworks.jellyctrl.data.download.DownloadStatus.DONE) {
-                    container.offlineProgress.record(entry.accountKey, itemId, r.positionTicks, runtimeTicks)
-                }
+        container.playReports.send(kind, itemId, failed = {
+            // A downloaded song played offline: its position (or "played") is sent once online again.
+            val entry = container.downloads.find(itemId)
+            if (entry?.status == com.vknxworks.jellyctrl.data.download.DownloadStatus.DONE) {
+                container.offlineProgress.record(entry.accountKey, itemId, r.positionTicks, runtimeTicks)
             }
-        }
+        }) { client.block(r) }
     }
 
     private fun startReport(player: Player, item: MediaItem) {
         val id = item.mediaId.takeIf { it.isNotBlank() } ?: return
         reportedItemId = id
-        report(player, id) { reportStart(it) }
+        report(PlayReports.Kind.START, player, id) { reportStart(it) }
     }
 
     private fun progress(player: Player) {
         val id = reportedItemId ?: player.currentMediaItem?.mediaId?.also { startReport(player, player.currentMediaItem!!) } ?: return
-        report(player, id) { reportProgress(it) }
+        report(PlayReports.Kind.PROGRESS, player, id) { reportProgress(it) }
     }
 
     private fun stopReport(player: Player) {
         val id = reportedItemId ?: return
         reportedItemId = null
-        report(player, id) { reportStopped(it) }
+        report(PlayReports.Kind.STOP, player, id) { reportStopped(it) }
     }
 
     /**
