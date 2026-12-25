@@ -50,8 +50,14 @@ fun BackupGroup() {
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
+            // Read now: Android may have ended the app behind its file page.
+            val own = c.settings.saved()
+            if (own == null) {
+                Toast.makeText(context, R.string.settings_unreadable, Toast.LENGTH_LONG).show()
+                return@launch
+            }
             val ok = try {
-                val text = SettingsBackupFile.write(BuildConfig.VERSION_NAME, OffsetDateTime.now().toString(), SettingsBackup.valuesOf(c.settings.settings.value))
+                val text = SettingsBackupFile.write(BuildConfig.VERSION_NAME, OffsetDateTime.now().toString(), SettingsBackup.valuesOf(own))
                 withContext(Dispatchers.IO) {
                     context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray()) } ?: throw IOException("no stream")
                 }
@@ -68,6 +74,11 @@ fun BackupGroup() {
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
+            val own = c.settings.saved()
+            if (own == null) {
+                Toast.makeText(context, R.string.settings_unreadable, Toast.LENGTH_LONG).show()
+                return@launch
+            }
             try {
                 val text = withContext(Dispatchers.IO) {
                     context.contentResolver.openInputStream(uri)?.use { input ->
@@ -83,7 +94,7 @@ fun BackupGroup() {
                     } ?: throw IOException("no stream")
                 }
                 val file = SettingsBackupFile.read(text)
-                if (SettingsBackup.changedLabels(c.settings.settings.value, file).isEmpty()) {
+                if (SettingsBackup.changedLabels(own, file).isEmpty()) {
                     Toast.makeText(context, R.string.backup_nothing_to_change, Toast.LENGTH_LONG).show()
                 } else {
                     pending = file

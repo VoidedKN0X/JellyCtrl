@@ -4,6 +4,13 @@ What changed in each JellyCtrl release. Every release on the [Releases page](htt
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.18.4 (2026-12-26)
+
+CHECKED_LINE
+
+### Fixed
+- **A settings file never holds the standard settings in place of yours.** While your settings couldn't be read, "Save settings to a file" wrote the ones that count meanwhile and said it had worked. The same could happen when Android ended JellyCtrl while you picked the file. Now JellyCtrl waits until your settings have been read, and saves nothing and says so when they can't be.
+
 ## v0.18.3 (2026-12-25)
 
 Checked before this release was published, on a Samsung Galaxy S9 with a made-up Jellyfin server, in builds with the search for servers on the network turned off. With a server that takes a change and then closes the connection without an answer, one tap on "Favourite" in 0.18.2 reached the server six times; in this version once, and JellyCtrl said that it isn't known whether it was done. When the server sent the change on to another address, or a web page answered instead, JellyCtrl said so and the film kept its mark. A build like the released one, updated from 0.18.2 with the app lock on: the PIN and the sign-in were kept, also after a restart, a wrong PIN was refused, and the lock turned off and on again. A test build with a made-up confirmation instead of the phone's screen lock: with a damaged lock file the PIN still worked; with damaged settings JellyCtrl said so, Try again brought everything back once the file could be read, and Start over brought the account back from its copy; a damaged list of accounts came back from its copy too, with the sign-in; "Forgot PIN?" removed the account, its sign-in and the lock. Not tried on a phone: the search for servers (nothing changed in it), turning the lock off or saving settings with full storage, both copies of the lock file damaged, what was watched offline with a damaged list, "Forgot PIN?" with downloads or something that can't be deleted, and the fingerprint with this version.
