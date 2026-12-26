@@ -57,6 +57,10 @@ data class MusicState(
     val hasMedia: Boolean get() = itemId != null
 }
 
+/** Whether starting [items] at [index] is something else than song [now] or the [queue] it plays in. */
+internal fun isSomethingElse(now: String?, queue: List<String>, items: List<String>, index: Int): Boolean =
+    items.getOrNull(index) != now && items != queue
+
 /** App-side handle on the music service: builds queues from Jellyfin items and exposes playback state. */
 class MusicController(private val context: Context, private val c: AppContainer) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -203,11 +207,20 @@ class MusicController(private val context: Context, private val c: AppContainer)
         }
     }
 
+    /** A new queue. "Repeat one" was for the song before; it ends with it, unless that same song or queue is started again. */
+    private fun MediaController.startWith(items: List<BaseItemDto>, index: Int = 0) {
+        val queue = (0 until mediaItemCount).map { getMediaItemAt(it).mediaId }
+        if (repeatMode == Player.REPEAT_MODE_ONE && isSomethingElse(currentMediaItem?.mediaId, queue, items.map { it.id }, index)) {
+            repeatMode = Player.REPEAT_MODE_OFF
+        }
+        setMediaItems(items.map(::mediaItem), index, 0)
+    }
+
     fun playItems(items: List<BaseItemDto>, startIndex: Int, shuffle: Boolean = false) = launch {
         val playable = items.filter { it.mediaType == "Audio" || it.type == "Audio" }
         if (playable.isEmpty()) return@launch
         val mc = controller()
-        mc.setMediaItems(playable.map(::mediaItem), startIndex.coerceIn(0, playable.lastIndex), 0)
+        mc.startWith(playable, startIndex.coerceIn(0, playable.lastIndex))
         mc.shuffleModeEnabled = shuffle
         mc.prepare()
         mc.play()
@@ -235,7 +248,7 @@ class MusicController(private val context: Context, private val c: AppContainer)
         val tracks = tracksOf(item, shuffle)
         if (tracks.isEmpty()) throw IllegalStateException(str(R.string.no_tracks_found))
         val mc = controller()
-        mc.setMediaItems(tracks.map(::mediaItem), 0, 0)
+        mc.startWith(tracks)
         mc.shuffleModeEnabled = false
         mc.prepare()
         mc.play()
@@ -261,7 +274,7 @@ class MusicController(private val context: Context, private val c: AppContainer)
         val mix = c.api.instantMix(item.id)
         if (mix.isEmpty()) throw IllegalStateException(str(R.string.no_instant_mix_available))
         val mc = controller()
-        mc.setMediaItems(mix.map(::mediaItem), 0, 0)
+        mc.startWith(mix)
         mc.prepare()
         mc.play()
     }

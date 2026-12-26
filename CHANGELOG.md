@@ -10,6 +10,10 @@ CHECKED_LINE
 
 ### Fixed
 - **A downloaded song heard to the end without a connection also counts as played when you play it again** while the connection comes back. Before, the second time could go over the first, and the server never heard of it.
+- Known: when you mark such a song as not played on another device before this phone has reached the server, it still becomes played afterwards.
+
+### Changed
+- **"Repeat one" ends when you start something else:** another song, album, mix or playlist. Before, the first song of the next album kept repeating. It stays on for the same song, for another song of the queue that is playing, and when you add to the queue. "Repeat all" stays on as it was.
 
 ## v0.18.6 (2026-12-26)
 
