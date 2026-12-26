@@ -147,7 +147,8 @@ class JellyfinClient(
             .method(method, reqBody)
             .build()
         val answer = try {
-            http.newCall(request).await()
+            // The server may have ended a kept connection meanwhile, and what goes out once isn't tried again.
+            (if (once != null) http.forChanges() else http).newCall(request).await()
         } catch (e: IOException) {
             if (once?.sent == true) throw NoAnswerException(str(R.string.no_answer_check_first))
             throw e
