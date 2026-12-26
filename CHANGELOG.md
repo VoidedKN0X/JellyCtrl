@@ -4,6 +4,15 @@ What changed in each JellyCtrl release. Every release on the [Releases page](htt
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.18.6 (2026-12-26)
+
+CHECKED_LINE
+
+### Fixed
+- **Your downloads are easy to reach without a connection.** When the server can't be reached, Home now still shows your profile, and Library the row with your downloads. Before, they could only be opened through the profile on Search.
+- **A downloaded song heard to the end without a connection counts as played** once the server can be reached again.
+- When a song stops, the server is told how far you were in that song. Before, it was told the beginning, because JellyCtrl was already in the next one.
+
 ## v0.18.5 (2026-12-26)
 
 Checked before this release was published, on a Samsung Galaxy S9 with test builds shrunk like the released ones, without internet and without a crash. **Nothing of this was tried with a real Jellyfin server.** **Without a server:** a made-up film of two minutes was put in the downloads with a test command, with the place 0.18.3 keeps at 40 seconds; playing it was done with taps. After updating from 0.18.3 with the app lock on, the film started at that place. Stopped a little later, and JellyCtrl closed and opened again, it went on from there. Watched to over 90 %, it started at the beginning the next time. The app lock was turned off and on again, with a restart after each. "Save settings to a file" was also done with Android ending JellyCtrl while the file was picked: the file held the settings that had been changed, not the standard ones. With damaged settings, JellyCtrl showed its message and nothing else. **With a made-up server on a computer,** signed in with a test command, playing with taps: it was told started, how far and stopped in that order, with the right place, for a film that was moved forward, paused and stopped. When the server took 5 seconds to answer each of these messages, and also when it never answered them, the next episode or another film still started at once, and "stopped" for the first one arrived before "started" for the second. The same order for songs, with Next track and when a song ended by itself. A download stopped without a connection: once the server was back, it got the place one time, and not again after a restart. **Only read in the code or in automatic tests:** what another device watched meanwhile; when both know a place, the later one in time counts, whichever is further. Also signing out, and saving a settings file while the settings can't be read. Known, also in 0.18.3: for a song, "stopped" gives the server the beginning as the place. **Not tried:** a real fingerprint.

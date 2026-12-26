@@ -19,6 +19,7 @@ import com.vknxworks.jellyctrl.data.api.msToTicks
 import com.vknxworks.jellyctrl.data.api.reportProgress
 import com.vknxworks.jellyctrl.data.api.reportStart
 import com.vknxworks.jellyctrl.data.api.reportStopped
+import com.vknxworks.jellyctrl.data.download.PendingProgress
 import com.vknxworks.jellyctrl.player.PlayReports
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -34,6 +35,7 @@ class MusicService : MediaSessionService() {
     private var session: MediaSession? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var reportedItemId: String? = null
+    private val places = SongPlaces()
 
     override fun onCreate() {
         super.onCreate()
@@ -57,6 +59,11 @@ class MusicService : MediaSessionService() {
         session = MediaSession.Builder(this, player).setSessionActivity(openApp).build()
 
         player.addListener(object : Player.Listener {
+            // Told before the transition below, with the place in the song that ends.
+            override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
+                places.left(oldPosition.mediaItem?.mediaId, oldPosition.positionMs, reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION)
+            }
+
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 stopReport(player)
                 if (mediaItem != null) startReport(player, mediaItem)
@@ -71,6 +78,8 @@ class MusicService : MediaSessionService() {
             }
 
             override fun onEvents(player: Player, events: Player.Events) {
+                places.forget()
+                player.currentMediaItem?.mediaId?.let { places.length(it, player.duration) }
                 updateRunning(player)
             }
         })
@@ -92,22 +101,24 @@ class MusicService : MediaSessionService() {
         val active = container.sessions.active.value ?: return
         val client = active.client
         val at = System.currentTimeMillis()
+        val left = if (kind == PlayReports.Kind.STOP) places.take(itemId) else null
         val r = ProgressReport(
             itemId = itemId,
             mediaSourceId = itemId,
             playSessionId = null,
-            positionTicks = player.currentPosition.coerceAtLeast(0).msToTicks(),
+            positionTicks = (left?.ms ?: player.currentPosition).coerceAtLeast(0).msToTicks(),
             isPaused = !player.isPlaying,
             playMethod = "DirectPlay",
             audioStreamIndex = null,
             subtitleStreamIndex = null,
         )
-        val runtimeTicks = player.duration.takeIf { it > 0 }?.msToTicks()
+        val runtimeTicks = (if (left != null) left.lengthMs else player.duration.takeIf { it > 0 })?.msToTicks()
         container.playReports.send(kind, itemId, failed = {
-            // A downloaded song played offline: its position (or "played") is sent once online again.
+            // A downloaded song played offline: that it was heard to the end is sent once online again.
             val entry = container.downloads.find(itemId)
             if (entry?.status == com.vknxworks.jellyctrl.data.download.DownloadStatus.DONE) {
-                container.offlineProgress.record(entry.accountKey, itemId, r.positionTicks, runtimeTicks, at)
+                val place = PendingProgress(entry.accountKey, itemId, r.positionTicks, runtimeTicks ?: entry.item.runTimeTicks, at)
+                if (SongPlaces.keep(entry.type, place)) container.offlineProgress.record(place.accountKey, itemId, place.positionTicks, place.runtimeTicks, at)
             }
         }) {
             client.block(r)
