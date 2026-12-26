@@ -104,8 +104,7 @@ class MusicService : MediaSessionService() {
         val client = active.client
         val left = if (kind == PlayReports.Kind.STOP) places.take(itemId) else null
         val placeMs = (left?.ms ?: player.currentPosition).coerceAtLeast(0)
-        // A song that gave way to the next one played until now.
-        val at = moved.see(itemId, left != null || player.isPlaying, placeMs, System.currentTimeMillis())
+        val at = moved.see(itemId, player.isPlaying, placeMs, System.currentTimeMillis())
         val r = ProgressReport(
             itemId = itemId,
             mediaSourceId = itemId,
