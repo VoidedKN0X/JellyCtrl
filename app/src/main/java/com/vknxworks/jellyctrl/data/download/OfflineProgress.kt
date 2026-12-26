@@ -74,6 +74,12 @@ object ProgressRules {
     fun playedAt(ud: UserItemData?): Long = ud?.lastPlayedDate?.let { runCatching { OffsetDateTime.parse(it).toInstant().toEpochMilli() }.getOrNull() } ?: 0L
 
     /**
+     * The server heard of playing it after the place that was watched at [here]. Its clock and the phone's may differ a
+     * little: a minute doesn't count.
+     */
+    fun newerThere(there: Long, here: Long): Boolean = there > here + 60_000
+
+    /**
      * [item] with [place] as where it was left: when that was watched after what the item itself knows. Under 5 % and "watched"
      * both start at the beginning, as on the server.
      */
@@ -205,7 +211,7 @@ class OfflineProgressStore(dir: File, private val scope: CoroutineScope, keys: D
                     // Looked at when it's its turn: a newer place may have arrived meanwhile.
                     val update = if (known(p)) null else ProgressRules.toUpdate(p)
                     // Watched later on another device: that one holds, and this one is dropped.
-                    if (update != null && playedAt(p.itemId) <= p.at) {
+                    if (update != null && !ProgressRules.newerThere(playedAt(p.itemId), p.at)) {
                         send(p, update)
                         arrived(p.accountKey, p.itemId, p.at)
                         onSent(p)

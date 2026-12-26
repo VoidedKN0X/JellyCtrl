@@ -1039,6 +1039,9 @@ class PlayerViewModel(
 
     // ---------- reporting ----------
 
+    private val moved = Moved()
+    private val minute = EachMinute()
+
     private fun currentReport(): ProgressReport? {
         val pb = playback ?: return null
         val it = item ?: return null
@@ -1067,7 +1070,8 @@ class PlayerViewModel(
         block: suspend com.vknxworks.jellyctrl.data.api.JellyfinClient.(ProgressReport) -> Unit,
     ) {
         val r = currentReport() ?: return
-        val at = System.currentTimeMillis()
+        val playing = _engine.value?.state?.value?.let { it.playWhenReady && !it.ended } == true
+        val at = moved.see(r.itemId, playing, r.positionTicks.ticksToMs(), System.currentTimeMillis())
         val offlinePlay = playback?.offline == true
         val it = item
         fun account() = c.downloads.find(r.itemId)?.accountKey ?: c.sessions.active.value?.account?.key
@@ -1085,7 +1089,8 @@ class PlayerViewModel(
             // "Started" isn't a place yet.
             if (kind != PlayReports.Kind.START) account()?.let { a ->
                 c.offlineProgress.arrived(a, r.itemId, at)
-                if (kind == PlayReports.Kind.STOP) c.downloads.reached(PendingProgress(a, r.itemId, r.positionTicks, it?.runTimeTicks, at))
+                // Once a minute while it plays too, for when Android ends the app before "stopped".
+                if (kind == PlayReports.Kind.STOP || playing && minute.over(r.itemId, at)) c.downloads.reached(PendingProgress(a, r.itemId, r.positionTicks, it?.runTimeTicks, at))
             }
         }
     }

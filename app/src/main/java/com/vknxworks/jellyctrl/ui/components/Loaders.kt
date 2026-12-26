@@ -221,14 +221,19 @@ fun <T> LoadContent(
     loader: Loader<T>,
     modifier: Modifier = Modifier,
     /** Shown above the message when it couldn't be loaded: what works without the server. */
-    withoutServer: @Composable () -> Unit = {},
+    withoutServer: (@Composable () -> Unit)? = null,
     content: @Composable (T) -> Unit,
 ) {
     when (val s = loader.state) {
         is Load.Loading -> LoadingView(modifier)
-        is Load.Err -> Column(modifier.fillMaxSize()) {
-            withoutServer()
-            ErrorView(s.message, Modifier.weight(1f)) { loader.reload() }
+        is Load.Err -> if (withoutServer == null) {
+            ErrorView(s.message, modifier) { loader.reload() }
+        } else {
+            // One page that scrolls: with large text or in landscape there may be little room left for the message.
+            Column(modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+                withoutServer()
+                ErrorView(s.message) { loader.reload() }
+            }
         }
         is Load.Ok -> content(s.value)
     }

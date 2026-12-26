@@ -123,7 +123,7 @@ class OfflineProgressStoreTest {
         store.record("a", "other", 40, 100, at = 40)
         until { store.places().size == 2 }
         val sent = ArrayList<String>()
-        assertTrue(store.flush("a", playedAt = { if (it == "film") 41 else 40 }) { p, _ -> sent += p.itemId })
+        assertTrue(store.flush("a", playedAt = { if (it == "film") 60_041 else 60_040 }) { p, _ -> sent += p.itemId })
         assertEquals(listOf("other"), sent)
         assertEquals(1, told.size)
         assertEquals(emptyList<Long>(), store.places())

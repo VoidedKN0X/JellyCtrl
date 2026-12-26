@@ -12,6 +12,10 @@ CHECKED_LINE
 - **Your downloads are easy to reach without a connection.** When the server can't be reached, Home now still shows your profile, and Library the row with your downloads. Before, they could only be opened through the profile on Search.
 - **A downloaded song heard to the end without a connection counts as played** once the server can be reached again.
 - When a song stops, the server is told how far you were in that song. Before, it was told the beginning, because JellyCtrl was already in the next one.
+- When the last song of the queue ended, the server could be told that it had started again.
+- **A film paused here and watched further on another device** no longer goes back to this phone's older place when you close it later: the time you paused counts, not the time you closed it.
+- **"Mark as watched" also holds for your downloads,** for one episode, a season or a whole series. An older place kept without a connection no longer goes over it.
+- While a download plays with a connection, its place is kept on the phone once a minute, so it isn't lost when Android closes JellyCtrl.
 
 ## v0.18.5 (2026-12-26)
 

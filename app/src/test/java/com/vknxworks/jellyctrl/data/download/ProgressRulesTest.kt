@@ -3,6 +3,8 @@ package com.vknxworks.jellyctrl.data.download
 import com.vknxworks.jellyctrl.data.api.BaseItemDto
 import com.vknxworks.jellyctrl.data.api.UserItemData
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -66,5 +68,30 @@ class ProgressRulesTest {
         val started = ProgressRules.at(item(), p(hour / 100, at = 9)).userData!!
         assertEquals(0L, started.playbackPositionTicks)
         assertEquals(false, started.played)
+    }
+
+    @Test fun aMinuteOfDifferenceBetweenTheClocksDoesntCount() {
+        assertFalse(ProgressRules.newerThere(60_000, 50_000))
+        assertTrue(ProgressRules.newerThere(200_000, 50_000))
+        assertFalse(ProgressRules.newerThere(0, 50_000))
+    }
+
+    @Test fun markedByHandIsNewerThanAnOlderPlace() {
+        val json = """{"Id":"ab-cd","SeriesId":"s1","SeasonId":"t1","AlbumId":"l1","UserData":{"PlaybackPositionTicks":5}}"""
+        val e = DownloadEntry("ab-cd", "a", "film", "Episode", itemJson = json, fileName = "x.mkv", lastPlace = p(hour / 2, at = 40_000, item = "ab-cd"))
+        for (id in listOf("abcd", "s1", "t1", "l1")) assertTrue(id, e.isPartOf(id))
+        assertFalse(e.isPartOf("s2"))
+        fun DownloadEntry.shown() = ProgressRules.at(item, lastPlace).userData!!
+        assertEquals(hour / 2, e.shown().playbackPositionTicks)
+        val watched = e.marked(true, 50_000)
+        assertTrue(watched.shown().played)
+        assertEquals(0L, watched.shown().playbackPositionTicks)
+        val not = watched.marked(false, 60_000)
+        assertFalse(not.shown().played)
+        assertEquals("s1", not.item.seriesId)
+        // Watched again after that: that place counts.
+        assertEquals(hour / 4, not.copy(lastPlace = p(hour / 4, at = 70_000, item = "ab-cd")).shown().playbackPositionTicks)
+        // Details that can't be read stay as they are.
+        assertEquals("{", e.copy(itemJson = "{").marked(true, 50_000).itemJson)
     }
 }

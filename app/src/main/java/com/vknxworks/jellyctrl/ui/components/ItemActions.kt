@@ -52,7 +52,6 @@ import com.vknxworks.jellyctrl.data.download.DownloadStatus
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.res.pluralStringResource
 import com.vknxworks.jellyctrl.data.api.setFavorite
-import com.vknxworks.jellyctrl.data.api.setPlayed
 import com.vknxworks.jellyctrl.ui.nav.ItemRoute
 import com.vknxworks.jellyctrl.ui.nav.LocalNavigator
 import kotlinx.coroutines.launch
@@ -123,7 +122,7 @@ fun ItemActionsSheet(item: BaseItemDto, onDismiss: () -> Unit, onChanged: () -> 
             Action(
                 if (played) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle,
                 if (played) stringResource(R.string.mark_as_unwatched) else stringResource(R.string.mark_as_watched),
-            ) { act { c.api.setPlayed(item.id, !played) } }
+            ) { act { c.setPlayed(item.id, !played) } }
             Action(if (fav) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, if (fav) stringResource(R.string.remove_from_favourites) else stringResource(R.string.add_to_favourites)) {
                 act { c.api.setFavorite(item.id, !fav) }
             }

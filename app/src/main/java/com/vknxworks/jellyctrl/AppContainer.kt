@@ -2,6 +2,7 @@ package com.vknxworks.jellyctrl
 
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.CancellationException
+import com.vknxworks.jellyctrl.data.api.setPlayed
 import com.vknxworks.jellyctrl.data.api.BaseItemDto
 import com.vknxworks.jellyctrl.data.download.ProgressRules
 import com.vknxworks.jellyctrl.ui.components.friendlyMessage
@@ -108,6 +109,15 @@ class AppContainer(val context: Context) {
             // Not when the list of accounts can't be read, or one was set aside: it may be in there.
             !sessions.loadedOrNot() || sessions.accounts.value.any { a -> a.key == key } || sessions.mayMissSome() || settings.hasAside()
         }
+    }
+
+    /** Marks [id] as watched or not, on the server and then in the downloads: an older place that still waits doesn't go over it. */
+    suspend fun setPlayed(id: String, played: Boolean) {
+        val active = sessions.active.value ?: error("Not signed in")
+        active.client.setPlayed(id, played)
+        val at = System.currentTimeMillis()
+        // The server has it: what goes wrong here isn't a reason to say that it failed.
+        runCatching { (downloads.marked(active.account.key, id, played, at) + id).forEach { offlineProgress.arrived(active.account.key, it, at) } }
     }
 
     /** [item] with the place this phone knows better than whoever told about it: a download watched here, not sent yet. */

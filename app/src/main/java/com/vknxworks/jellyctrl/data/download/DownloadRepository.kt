@@ -8,6 +8,8 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
 import com.vknxworks.jellyctrl.data.api.BaseItemDto
+import com.vknxworks.jellyctrl.data.api.UserItemData
+import com.vknxworks.jellyctrl.data.realtime.sameId
 import com.vknxworks.jellyctrl.data.api.JellyfinJson
 import com.vknxworks.jellyctrl.data.api.PlainJson
 import com.vknxworks.jellyctrl.data.crypto.DataKeyStore
@@ -57,6 +59,17 @@ data class DownloadEntry(
     val converted: Boolean get() = bitrate > 0
     val item: BaseItemDto
         get() = runCatching { JellyfinJson.decodeFromString(BaseItemDto.serializer(), itemJson) }.getOrElse { BaseItemDto(id = itemId, name = name) }
+
+    /** Marked as watched, or not, by hand at [at]: places from before that don't count any more. */
+    fun marked(played: Boolean, at: Long): DownloadEntry {
+        val i = runCatching { JellyfinJson.decodeFromString(BaseItemDto.serializer(), itemJson) }.getOrNull() ?: return this
+        val ud = (i.userData ?: UserItemData()).copy(played = played, playbackPositionTicks = 0, playedPercentage = null, lastPlayedDate = java.time.Instant.ofEpochMilli(at).toString())
+        return copy(itemJson = JellyfinJson.encodeToString(BaseItemDto.serializer(), i.copy(userData = ud)))
+    }
+
+    /** It is [id], or part of that season, series or album. */
+    fun isPartOf(id: String): Boolean = sameId(itemId, id) || item.let { i -> listOf(i.seasonId, i.seriesId, i.albumId).any { sameId(it, id) } }
+
     val progress: Float
         get() = if (totalBytes > 0) (downloadedBytes.toFloat() / totalBytes).coerceIn(0f, 1f) else 0f
 }
@@ -198,6 +211,14 @@ class DownloadRepository(private val context: Context, private val scope: Corout
         awaitLoaded()
         val e = find(place.itemId) ?: return
         if (e.accountKey == place.accountKey && (e.lastPlace?.at ?: 0L) < place.at) modify(place.itemId) { it.copy(lastPlace = place) }
+    }
+
+    /** [id], an item or a whole season, series or album, was marked by hand at [at], on the server too. Gives the downloads it holds for. */
+    suspend fun marked(accountKey: String, id: String, played: Boolean, at: Long): List<String> {
+        awaitLoaded()
+        val parts = _entries.value.filter { it.accountKey == accountKey && it.isPartOf(id) }.map { it.itemId }
+        if (parts.isNotEmpty()) kept.change { list -> list.map { if (it.accountKey == accountKey && it.itemId in parts) it.marked(played, at) else it } }
+        return parts
     }
 
     suspend fun modify(itemId: String, persist: Boolean = true, change: (DownloadEntry) -> DownloadEntry) {

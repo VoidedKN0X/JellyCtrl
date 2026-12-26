@@ -20,6 +20,7 @@ import com.vknxworks.jellyctrl.data.api.reportProgress
 import com.vknxworks.jellyctrl.data.api.reportStart
 import com.vknxworks.jellyctrl.data.api.reportStopped
 import com.vknxworks.jellyctrl.data.download.PendingProgress
+import com.vknxworks.jellyctrl.player.Moved
 import com.vknxworks.jellyctrl.player.PlayReports
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +37,7 @@ class MusicService : MediaSessionService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var reportedItemId: String? = null
     private val places = SongPlaces()
+    private val moved = Moved()
 
     override fun onCreate() {
         super.onCreate()
@@ -100,13 +102,15 @@ class MusicService : MediaSessionService() {
     ) {
         val active = container.sessions.active.value ?: return
         val client = active.client
-        val at = System.currentTimeMillis()
         val left = if (kind == PlayReports.Kind.STOP) places.take(itemId) else null
+        val placeMs = (left?.ms ?: player.currentPosition).coerceAtLeast(0)
+        // A song that gave way to the next one played until now.
+        val at = moved.see(itemId, left != null || player.isPlaying, placeMs, System.currentTimeMillis())
         val r = ProgressReport(
             itemId = itemId,
             mediaSourceId = itemId,
             playSessionId = null,
-            positionTicks = (left?.ms ?: player.currentPosition).coerceAtLeast(0).msToTicks(),
+            positionTicks = placeMs.msToTicks(),
             isPaused = !player.isPlaying,
             playMethod = "DirectPlay",
             audioStreamIndex = null,
@@ -134,6 +138,8 @@ class MusicService : MediaSessionService() {
     }
 
     private fun progress(player: Player) {
+        // The queue has ended, and "stopped" was told: it mustn't look started again.
+        if (reportedItemId == null && (player.playbackState == Player.STATE_ENDED || player.playbackState == Player.STATE_IDLE)) return
         val id = reportedItemId ?: player.currentMediaItem?.mediaId?.also { startReport(player, player.currentMediaItem!!) } ?: return
         report(PlayReports.Kind.PROGRESS, player, id) { reportProgress(it) }
     }

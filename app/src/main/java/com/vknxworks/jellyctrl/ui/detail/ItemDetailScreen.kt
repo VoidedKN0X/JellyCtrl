@@ -118,7 +118,6 @@ import com.vknxworks.jellyctrl.data.api.refreshItem
 import com.vknxworks.jellyctrl.data.api.removeFromPlaylist
 import com.vknxworks.jellyctrl.data.api.seasons
 import com.vknxworks.jellyctrl.data.api.setFavorite
-import com.vknxworks.jellyctrl.data.api.setPlayed
 import com.vknxworks.jellyctrl.ui.components.DownloadOptionsSheet
 import com.vknxworks.jellyctrl.ui.components.askHowMuchToDownload
 import com.vknxworks.jellyctrl.data.api.similar
@@ -630,7 +629,7 @@ private fun ActionsBlock(d: Detail, reload: () -> Unit) {
                     val target = !played
                     played = target
                     if (WatchEgg.fires(item.type, target, item.userData?.playCount ?: 0)) egg.fire(popcorn, EggKind.Confetti)
-                    toggle({ played = !target }) { c.api.setPlayed(item.id, target) }
+                    toggle({ played = !target }) { c.setPlayed(item.id, target) }
                 }, active = played)
             }
             RoundActionCell(
