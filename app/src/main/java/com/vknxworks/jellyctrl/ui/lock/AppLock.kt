@@ -1,5 +1,8 @@
 package com.vknxworks.jellyctrl.ui.lock
 
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.layout.BoxWithConstraints
 import com.vknxworks.jellyctrl.ui.components.CtrlButton
 import com.vknxworks.jellyctrl.ui.theme.pulseBackground
 import androidx.compose.foundation.border
@@ -12,6 +15,7 @@ import com.vknxworks.jellyctrl.ui.theme.CtrlType
 import android.app.Activity
 import android.app.KeyguardManager
 import android.content.Context
+import android.widget.Toast
 import android.content.ContextWrapper
 import android.hardware.biometrics.BiometricManager
 import android.hardware.biometrics.BiometricPrompt
@@ -30,7 +34,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -38,20 +41,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Backspace
 import androidx.compose.material.icons.outlined.Fingerprint
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -72,8 +70,9 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -363,7 +362,7 @@ suspend fun awaitOnScreen(lifecycle: Lifecycle, windowInfo: WindowInfo) {
 }
 
 /** What a PIN screen on top of the app is for. */
-enum class PinRequest { ENABLE, CHANGE, DISABLE }
+enum class PinRequest { ENABLE, CHANGE, DISABLE, FINGERPRINT }
 
 tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
@@ -406,7 +405,10 @@ fun LockWindow(content: @Composable () -> Unit) {
  */
 @Composable
 fun AppLockOverlay(lockSetting: Boolean) {
-    val c = LocalContext.current.container
+    val context = LocalContext.current
+    val texts = LocalResources.current
+    val activity = context.findActivity()
+    val c = context.container
     val vault = c.vault
     val renewing = AppLock.renewing
     when {
@@ -420,6 +422,7 @@ fun AppLockOverlay(lockSetting: Boolean) {
         lockSetting && !vault.enabled -> {
             if (!AppLock.unlocked) LegacyLockedScreen()
             else PinSetupScreen(
+                vault = vault,
                 title = stringResource(R.string.lock_choose_pin),
                 intro = stringResource(R.string.lock_migrate_intro),
                 verifyCurrent = false,
@@ -429,6 +432,7 @@ fun AppLockOverlay(lockSetting: Boolean) {
             )
         }
         vault.enabled && !AppLock.unlocked && renewing != null -> PinSetupScreen(
+            vault = vault,
             title = stringResource(R.string.lock_renew_title),
             intro = stringResource(if (renewing == AppLock.Renew.RESET) R.string.lock_renew_intro_reset else R.string.lock_renew_intro, LockVault.PIN_MIN),
             verifyCurrent = false,
@@ -444,6 +448,7 @@ fun AppLockOverlay(lockSetting: Boolean) {
         vault.enabled && !AppLock.unlocked -> PinLockScreen()
         else -> when (AppLock.request) {
             PinRequest.ENABLE -> PinSetupScreen(
+                vault = vault,
                 title = stringResource(R.string.lock_choose_pin),
                 intro = stringResource(R.string.lock_enable_intro, LockVault.PIN_MIN),
                 verifyCurrent = false,
@@ -452,6 +457,7 @@ fun AppLockOverlay(lockSetting: Boolean) {
                 onCancel = { AppLock.request = null },
             )
             PinRequest.CHANGE -> PinSetupScreen(
+                vault = vault,
                 title = stringResource(R.string.lock_change_pin),
                 intro = stringResource(R.string.lock_change_intro, LockVault.PIN_MIN),
                 verifyCurrent = true,
@@ -464,12 +470,36 @@ fun AppLockOverlay(lockSetting: Boolean) {
                 onCancel = { AppLock.request = null },
             )
             PinRequest.DISABLE -> PinSetupScreen(
+                vault = vault,
                 title = stringResource(R.string.lock_turn_off),
                 intro = stringResource(R.string.lock_turn_off_intro),
                 verifyCurrent = true,
                 verifyOnly = true,
                 cancellable = true,
-                onDone = { c.disableLock(); AppLock.request = null },
+                onDone = { withContext(Dispatchers.Default) { c.disableLock() }; AppLock.request = null },
+                onCancel = { AppLock.request = null },
+            )
+            // With the PIN first: an app left open must not let somebody else's finger in for good.
+            PinRequest.FINGERPRINT -> PinSetupScreen(
+                vault = vault,
+                title = stringResource(R.string.lock_fingerprint_enable_title),
+                intro = "",
+                verifyCurrent = true,
+                verifyOnly = true,
+                cancellable = true,
+                checkPin = vault::allowFingerprint,
+                failed = R.string.lock_fingerprint_setup_failed,
+                onDone = {
+                    // A fresh key each time, bound to the fingerprints the phone knows now.
+                    val cipher = checkNotNull(withContext(Dispatchers.Default) { vault.biometricEnrolCipher() })
+                    AppLock.biometricPrompt(
+                        checkNotNull(activity), texts.getString(R.string.lock_fingerprint_enable_title), texts.getString(R.string.lock_fingerprint_enable_subtitle), cipher,
+                        onError = { if (it != null) Toast.makeText(context, it, Toast.LENGTH_LONG).show() },
+                    ) { unlocked ->
+                        if (!vault.finishBiometricEnrol(unlocked)) Toast.makeText(context, R.string.lock_fingerprint_setup_failed, Toast.LENGTH_SHORT).show()
+                    }
+                    AppLock.request = null
+                },
                 onCancel = { AppLock.request = null },
             )
             null -> Unit
@@ -542,6 +572,7 @@ private fun LockBadge() {
 @Composable
 private fun PinLockScreen() {
     val context = LocalContext.current
+    val texts = LocalResources.current
     val c = context.container
     val vault = c.vault
     val activity = context.findActivity()
@@ -575,8 +606,8 @@ private fun PinLockScreen() {
         val a = activity ?: return
         val cipher = runCatching { vault.biometricUnlockCipher() }.getOrNull() ?: run {
             message = when {
-                vault.fingerprintsChanged -> context.getString(if (vault.pinKeyLost) R.string.lock_lost_fingerprint_changed else R.string.lock_fingerprint_changed)
-                vault.pinKeyLost -> context.getString(R.string.lock_lost_fingerprint_failed)
+                vault.fingerprintsChanged -> texts.getString(if (vault.pinKeyLost) R.string.lock_lost_fingerprint_changed else R.string.lock_fingerprint_changed)
+                vault.pinKeyLost -> texts.getString(R.string.lock_lost_fingerprint_failed)
                 else -> null
             }
             if (vault.pinKeyLost) fingerprintFailed = true
@@ -584,14 +615,14 @@ private fun PinLockScreen() {
         }
         AppLock.biometricPrompt(
             a,
-            context.getString(R.string.lock_prompt_title),
-            context.getString(R.string.lock_prompt_subtitle),
+            texts.getString(R.string.lock_prompt_title),
+            texts.getString(R.string.lock_prompt_subtitle),
             cipher,
             onError = { message = it },
         ) { unlocked ->
             when {
                 !vault.unlockWithBiometric(unlocked) -> {
-                    message = context.getString(if (vault.pinKeyLost) R.string.lock_lost_fingerprint_failed else R.string.lock_fingerprint_failed)
+                    message = texts.getString(if (vault.pinKeyLost) R.string.lock_lost_fingerprint_failed else R.string.lock_fingerprint_failed)
                     if (vault.pinKeyLost) fingerprintFailed = true
                 }
                 vault.pinKeyLost -> AppLock.renewing = AppLock.Renew.FINGERPRINT
@@ -624,13 +655,13 @@ private fun PinLockScreen() {
                 LockVault.PinResult.NotTried -> {
                     keyLost = withContext(Dispatchers.Default) { vault.checkPinKey() } == LockVault.PinKey.Lost
                     tryPin = false
-                    message = if (keyLost) null else context.getString(R.string.lock_no_answer)
+                    message = if (keyLost) null else texts.getString(R.string.lock_no_answer)
                 }
                 LockVault.PinResult.Wrong, LockVault.PinResult.LockedOut -> {
                     keyLost = withContext(Dispatchers.Default) { vault.checkPinKey() } == LockVault.PinKey.Lost
                     if (keyLost) tryPin = false
                     lockout = vault.lockoutRemaining()
-                    message = if (keyLost) null else context.getString(R.string.lock_wrong_pin)
+                    message = if (keyLost) null else texts.getString(R.string.lock_wrong_pin)
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     for (x in listOf(18f, -14f, 10f, -6f, 0f)) shake.animateTo(x, tween(45))
                 }
@@ -667,7 +698,7 @@ private fun PinLockScreen() {
                     scope.launch {
                         keyLost = withContext(Dispatchers.Default) { vault.checkPinKey() } == LockVault.PinKey.Lost
                         asking = false
-                        if (keyLost) message = context.getString(R.string.lock_key_still_lost)
+                        if (keyLost) message = texts.getString(R.string.lock_key_still_lost)
                     }
                 },
             ) { Text(stringResource(R.string.lock_try_again), color = CtrlColors.AccentText) }
@@ -780,9 +811,14 @@ private fun KeyLostScreen(message: String, error: String?, actions: @Composable 
     }
 }
 
-/** Choosing a PIN (twice), changing it (current, then new twice) or confirming it to turn the lock off. */
+/**
+ * Choosing a PIN (twice), changing it (current, then new twice) or confirming it, to turn the lock off or the fingerprint
+ * on. [onDone] runs in a coroutine; when it fails, the page stays and says [failed]. While a PIN is checked or saved, Back
+ * and Cancel do nothing: it would go on underneath, and count.
+ */
 @Composable
 private fun PinSetupScreen(
+    vault: LockVault,
     title: String,
     intro: String,
     verifyCurrent: Boolean,
@@ -790,10 +826,10 @@ private fun PinSetupScreen(
     onDone: suspend (String) -> Unit,
     onCancel: () -> Unit,
     verifyOnly: Boolean = false,
+    checkPin: (String) -> LockVault.PinResult = vault::unlockWithPin,
+    failed: Int = if (verifyOnly) R.string.lock_off_failed else R.string.lock_save_failed,
 ) {
-    val context = LocalContext.current
-    val vault = context.container.vault
-    val activity = context.findActivity()
+    val activity = LocalContext.current.findActivity()
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
     val shake = remember { Animatable(0f) }
@@ -801,8 +837,9 @@ private fun PinSetupScreen(
     var step by remember { mutableIntStateOf(if (verifyCurrent) 0 else 1) }
     var pin by remember { mutableStateOf("") }
     var first by remember { mutableStateOf("") }
-    var message by remember { mutableStateOf<String?>(null) }
+    var message by remember { mutableStateOf<Int?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
     // Only checking the current PIN waits; choosing a new one after the lock was opened another way does not.
     var lockout by remember { mutableLongStateOf(if (verifyCurrent) vault.lockoutRemaining() else 0L) }
 
@@ -813,9 +850,12 @@ private fun PinSetupScreen(
         }
     }
 
-    BackHandler { if (cancellable) onCancel() else activity?.moveTaskToBack(true) }
+    BackHandler {
+        if (busy) return@BackHandler
+        if (cancellable) onCancel() else activity?.moveTaskToBack(true)
+    }
 
-    fun wrong(text: String) {
+    fun wrong(text: Int) {
         message = text
         pin = ""
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -824,8 +864,13 @@ private fun PinSetupScreen(
 
     fun finish(newPin: String) {
         busy = true
+        saving = true
         scope.launch {
-            runCatching { onDone(newPin) }.onFailure { busy = false; wrong(context.getString(if (verifyOnly) R.string.lock_off_failed else R.string.lock_save_failed)) }
+            runCatching { onDone(newPin) }.onFailure {
+                busy = false
+                saving = false
+                wrong(failed)
+            }
         }
     }
 
@@ -837,7 +882,7 @@ private fun PinSetupScreen(
                 val entered = pin
                 busy = true
                 scope.launch {
-                    val result = withContext(Dispatchers.Default) { vault.unlockWithPin(entered) }
+                    val result = withContext(Dispatchers.Default) { checkPin(entered) }
                     busy = false
                     if (result == LockVault.PinResult.Ok) {
                         pin = ""
@@ -845,14 +890,14 @@ private fun PinSetupScreen(
                         if (verifyOnly) finish(entered) else step = 1
                     } else {
                         lockout = vault.lockoutRemaining()
-                        wrong(context.getString(if (result == LockVault.PinResult.NotTried) R.string.lock_no_answer else R.string.lock_wrong_pin))
+                        wrong(if (result == LockVault.PinResult.NotTried) R.string.lock_no_answer else R.string.lock_wrong_pin)
                     }
                 }
             }
             1 -> {
                 if (pin.length < LockVault.PIN_MIN) return
                 if (pin.toSet().size == 1 || "0123456789012".contains(pin) || "9876543210987".contains(pin)) {
-                    wrong(context.getString(R.string.lock_pin_too_easy))
+                    wrong(R.string.lock_pin_too_easy)
                     return
                 }
                 first = pin
@@ -864,7 +909,7 @@ private fun PinSetupScreen(
                 if (pin != first) {
                     first = ""
                     step = 1
-                    wrong(context.getString(R.string.lock_pin_mismatch))
+                    wrong(R.string.lock_pin_mismatch)
                     return
                 }
                 finish(pin)
@@ -875,13 +920,14 @@ private fun PinSetupScreen(
     PinPadScreen(
         title = title,
         message = when {
+            saving -> stringResource(R.string.lock_saving)
             lockout > 0 -> stringResource(R.string.lock_too_many, ((lockout + 999) / 1000).toInt())
-            message != null -> message!!
+            message != null -> stringResource(message!!)
             step == 0 -> stringResource(R.string.lock_enter_current_pin)
             step == 1 -> intro
             else -> stringResource(R.string.lock_repeat_pin)
         },
-        isError = lockout > 0 || message != null,
+        isError = !saving && (lockout > 0 || message != null),
         pin = pin,
         shake = shake.value,
         checking = busy,
@@ -891,7 +937,7 @@ private fun PinSetupScreen(
         onConfirm = ::next,
         showConfirm = pin.length >= LockVault.PIN_MIN,
         confirmLabel = stringResource(if (step == 2 || (step == 0 && verifyOnly)) R.string.lock_done else R.string.lock_next),
-        bottom = { if (cancellable) TextButton(onClick = onCancel) { Text(stringResource(R.string.lock_cancel)) } },
+        bottom = { if (cancellable) TextButton(onClick = onCancel, enabled = !busy) { Text(stringResource(R.string.lock_cancel)) } },
     )
 }
 
@@ -917,121 +963,173 @@ private fun PinPadScreen(
     // No other app's floating window over the PIN pad, and no reading it by apps that aren't accessibility tools.
     GuardedScreen(sensitive = true)
     Surface(Modifier.fillMaxSize().blockTouches().pulseBackground(), color = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground) {
-        Column(
-            Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            LockBadge()
-            Spacer(Modifier.height(28.dp))
-            Text(stringResource(R.string.lock_brand), style = CtrlType.Label.copy(letterSpacing = 0.18.em), color = CtrlColors.Muted)
-            Spacer(Modifier.height(8.dp))
-            Text(
-                title,
-                style = MaterialTheme.typography.headlineLarge.copy(fontSize = 36.sp, lineHeight = 40.sp),
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                message,
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (isError) cs.error else cs.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.widthIn(max = 340.dp),
-            )
-            Spacer(Modifier.height(28.dp))
-            Box(Modifier.height(20.dp).offset { IntOffset(shake.roundToInt(), 0) }, contentAlignment = Alignment.Center) {
-                if (checking) CircularProgressIndicator(Modifier.size(20.dp), color = CtrlColors.AccentText, strokeWidth = 2.dp)
-                else Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    repeat(maxOf(pin.length, LockVault.PIN_MIN)) { i ->
-                        val cell = RoundedCornerShape(5.dp)
-                        if (i < pin.length) Box(Modifier.size(14.dp).clip(cell).background(CtrlColors.Accent))
-                        else Box(Modifier.size(14.dp).border(2.dp, CtrlColors.PinEmpty, cell))
+        BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding()) {
+            // Low and wide (the phone on its side): the digits next to the dots, or they would be below the edge.
+            val low = maxHeight < 480.dp && maxWidth > maxHeight
+            val gap = if (low) 8.dp else 12.dp
+            val head: @Composable () -> Unit = {
+                if (!low) {
+                    LockBadge()
+                    Spacer(Modifier.height(28.dp))
+                }
+                Text(stringResource(R.string.lock_brand), style = CtrlType.Label.copy(letterSpacing = 0.18.em), color = CtrlColors.Muted)
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    title,
+                    style = MaterialTheme.typography.headlineLarge.copy(fontSize = 36.sp, lineHeight = 40.sp),
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (isError) cs.error else cs.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    minLines = 2,
+                    modifier = Modifier.widthIn(max = 340.dp).keepsHeight(),
+                )
+                Spacer(Modifier.height(28.dp))
+                Box(Modifier.height(20.dp).offset { IntOffset(shake.roundToInt(), 0) }, contentAlignment = Alignment.Center) {
+                    if (checking) CircularProgressIndicator(Modifier.size(20.dp), color = CtrlColors.AccentText, strokeWidth = 2.dp)
+                    else Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        repeat(maxOf(pin.length, LockVault.PIN_MIN)) { i ->
+                            val cell = RoundedCornerShape(5.dp)
+                            if (i < pin.length) Box(Modifier.size(14.dp).clip(cell).background(CtrlColors.Accent))
+                            else Box(Modifier.size(14.dp).border(2.dp, CtrlColors.PinEmpty, cell))
+                        }
                     }
                 }
             }
-            Spacer(Modifier.height(36.dp))
-            Column(
-                Modifier.widthIn(max = 360.dp).fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                listOf("123", "456", "789").forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        row.forEach { d ->
-                            DigitKey(d.toString(), enabled, Modifier.weight(1f)) {
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onDigit(d)
+            val keys: @Composable () -> Unit = {
+                Column(
+                    Modifier.widthIn(max = 360.dp).fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(gap),
+                ) {
+                    listOf("123", "456", "789").forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                            row.forEach { d ->
+                                DigitKey(d.toString(), enabled, Modifier.weight(1f)) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onDigit(d)
+                                }
                             }
                         }
                     }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    val keyShape = RoundedCornerShape(22.dp)
-                    // Bottom left: OK / Next / Done once enough digits are in, otherwise the fingerprint key.
-                    when {
-                        showConfirm -> Box(
+                    Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                        val keyShape = RoundedCornerShape(22.dp)
+                        // Bottom left: OK / Next / Done once enough digits are in, otherwise the fingerprint key.
+                        when {
+                            showConfirm -> Box(
+                                Modifier
+                                    .weight(1f)
+                                    .height(LocalKeyHeight.current)
+                                    .background(if (enabled) CtrlColors.Accent else CtrlColors.Raised, keyShape)
+                                    .clip(keyShape)
+                                    .clickable(enabled = enabled, role = Role.Button, onClick = onConfirm),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    confirmLabel.uppercase(),
+                                    style = CtrlType.LabelStrong.copy(fontSize = 14.sp),
+                                    color = if (enabled) CtrlColors.OnAccent else CtrlColors.Inactive,
+                                )
+                            }
+                            onBiometric != null -> Box(
+                                Modifier
+                                    .weight(1f)
+                                    .height(LocalKeyHeight.current)
+                                    .clip(keyShape)
+                                    .border(1.dp, CtrlColors.AccentText, keyShape)
+                                    .clickable(role = Role.Button, onClickLabel = stringResource(R.string.lock_use_fingerprint), onClick = onBiometric),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(Icons.Outlined.Fingerprint, stringResource(R.string.lock_use_fingerprint), Modifier.size(26.dp), tint = CtrlColors.AccentText)
+                            }
+                            else -> Spacer(Modifier.weight(1f))
+                        }
+                        DigitKey("0", enabled, Modifier.weight(1f)) {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onDigit('0')
+                        }
+                        Box(
                             Modifier
                                 .weight(1f)
-                                .height(68.dp)
+                                .height(LocalKeyHeight.current)
                                 .clip(keyShape)
-                                .background(if (enabled) CtrlColors.Accent else CtrlColors.Raised)
-                                .clickable(enabled = enabled, role = Role.Button, onClick = onConfirm),
+                                .clickable(enabled = enabled && pin.isNotEmpty(), role = Role.Button, onClick = onBackspace),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text(
-                                confirmLabel.uppercase(),
-                                style = CtrlType.LabelStrong.copy(fontSize = 14.sp),
-                                color = if (enabled) CtrlColors.OnAccent else CtrlColors.Inactive,
+                            Icon(
+                                Icons.AutoMirrored.Outlined.Backspace,
+                                stringResource(R.string.lock_delete_digit),
+                                Modifier.size(24.dp),
+                                tint = if (enabled && pin.isNotEmpty()) CtrlColors.Muted else CtrlColors.Muted.copy(alpha = 0.4f),
                             )
                         }
-                        onBiometric != null -> Box(
-                            Modifier
-                                .weight(1f)
-                                .height(68.dp)
-                                .clip(keyShape)
-                                .border(1.dp, CtrlColors.AccentText, keyShape)
-                                .clickable(role = Role.Button, onClickLabel = stringResource(R.string.lock_use_fingerprint), onClick = onBiometric),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(Icons.Outlined.Fingerprint, stringResource(R.string.lock_use_fingerprint), Modifier.size(26.dp), tint = CtrlColors.AccentText)
-                        }
-                        else -> Spacer(Modifier.weight(1f))
-                    }
-                    DigitKey("0", enabled, Modifier.weight(1f)) {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onDigit('0')
-                    }
-                    Box(
-                        Modifier
-                            .weight(1f)
-                            .height(68.dp)
-                            .clip(keyShape)
-                            .clickable(enabled = enabled && pin.isNotEmpty(), role = Role.Button, onClick = onBackspace),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Outlined.Backspace,
-                            stringResource(R.string.lock_delete_digit),
-                            Modifier.size(24.dp),
-                            tint = if (enabled && pin.isNotEmpty()) CtrlColors.Muted else CtrlColors.Muted.copy(alpha = 0.4f),
-                        )
                     }
                 }
+                Spacer(Modifier.height(if (low) 0.dp else 16.dp))
+                bottom()
             }
-            Spacer(Modifier.height(16.dp))
-            bottom()
+            if (low) {
+                Row(
+                    Modifier.fillMaxSize().padding(horizontal = 24.dp),
+                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) { head() }
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        CompositionLocalProvider(LocalKeyHeight provides 56.dp) { keys() }
+                    }
+                }
+            } else {
+                Column(
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    head()
+                    Spacer(Modifier.height(36.dp))
+                    keys()
+                }
+            }
         }
     }
 }
+
+/** As tall as the tallest it was at this width: a long message that goes away at the first digit doesn't move the keys under your finger. */
+@Composable
+internal fun Modifier.keepsHeight(): Modifier {
+    val was = remember { TallestAtWidth() }
+    return layout { content, room ->
+        val p = content.measure(room)
+        layout(p.width, was.with(room.maxWidth, p.height)) { p.place(0, 0) }
+    }
+}
+
+internal class TallestAtWidth {
+    private var width = -1
+    private var height = 0
+
+    fun with(atWidth: Int, tall: Int): Int {
+        height = if (atWidth == width) maxOf(height, tall) else tall
+        width = atWidth
+        return height
+    }
+}
+
+/** How tall the keys are: lower when the phone is on its side. */
+private val LocalKeyHeight = compositionLocalOf { 68.dp }
 
 @Composable
 private fun DigitKey(label: String, enabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val shape = RoundedCornerShape(22.dp)
     Box(
         modifier
-            .height(68.dp)
+            .height(LocalKeyHeight.current)
+            .background(CtrlColors.Surface, shape)
+            // After the background: drawn inside the clip, it was gone once a pressed key had been disabled and enabled again.
             .clip(shape)
-            .background(CtrlColors.Surface)
             .border(1.dp, CtrlColors.Outline, shape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,

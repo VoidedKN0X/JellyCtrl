@@ -25,7 +25,6 @@ import com.vknxworks.jellyctrl.data.settings.LockTimeout
 import com.vknxworks.jellyctrl.ui.components.GroupRow
 import com.vknxworks.jellyctrl.ui.lock.AppLock
 import com.vknxworks.jellyctrl.ui.lock.PinRequest
-import com.vknxworks.jellyctrl.ui.lock.findActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -293,26 +292,7 @@ private fun PrivacyGroup(s: AppSettings, update: ((AppSettings) -> AppSettings) 
                 c.vault.biometricEnabled,
                 icon = Icons.Outlined.Fingerprint,
             ) { on ->
-                if (!on) {
-                    c.vault.disableBiometric()
-                } else if (bioAvailable) {
-                    val activity = context.findActivity()
-                    val cipher = c.vault.biometricEnrolCipher()
-                    if (activity == null || cipher == null) {
-                        Toast.makeText(context, context.getString(R.string.lock_fingerprint_setup_failed), Toast.LENGTH_SHORT).show()
-                    } else {
-                        AppLock.biometricPrompt(
-                            activity,
-                            context.getString(R.string.lock_fingerprint_enable_title),
-                            context.getString(R.string.lock_fingerprint_enable_subtitle),
-                            cipher,
-                        ) { unlocked ->
-                            if (!c.vault.finishBiometricEnrol(unlocked)) {
-                                Toast.makeText(context, context.getString(R.string.lock_fingerprint_setup_failed), Toast.LENGTH_SHORT).show()
-                            }
-                        }
-                    }
-                }
+                if (!on) c.vault.disableBiometric() else if (bioAvailable) AppLock.request = PinRequest.FINGERPRINT
             }
             GroupChoice(
                 stringResource(R.string.lock_again),

@@ -12,8 +12,17 @@ CHECKED_LINE
 - **A downloaded song heard to the end without a connection also counts as played when you play it again** while the connection comes back. Before, the second time could go over the first, and the server never heard of it.
 - **A change no longer fails because the server closed an idle connection.** Many servers close a connection after a few seconds without a request. A favourite, a watched mark or the place where you stopped was then sent on it and never arrived, and wasn't tried again, because a change must never be sent twice. Each of these now gets a new connection, and still goes out once.
 - Known: when you mark such a song as not played on another device before this phone has reached the server, it still becomes played afterwards.
+- Turning the lock off is refused when the app locks at that same moment.
+- Back and Cancel no longer leave a PIN page while your PIN is being checked or saved. The page says "Saving…" meanwhile.
+- The PIN keys no longer move when a longer message comes or goes.
+- With the phone on its side, the PIN keys are beside the title. Before, some or all of them were below the edge of the screen.
+- The message when "Forgot PIN?" couldn't delete everything is short enough to be read whole.
+- "Not known if it was done" now comes first in the message after a change without an answer, so that it isn't cut off.
+- Two more messages say first what happened: when something couldn't be saved, and when a title in SyncPlay wasn't started.
+- After a wrong PIN, some of the keys you had pressed lost their background.
 
 ### Changed
+- **Turning on fingerprint unlock asks for your PIN first.** That way nobody can add their own finger while the app happens to be open. If it is on already, nothing changes.
 - **"Repeat one" ends when you start something else:** another song, album, mix or playlist. Before, the first song of the next album kept repeating. It stays on for the same song, for another song of the queue that is playing, and when you add to the queue. "Repeat all" stays on as it was.
 
 ## v0.18.6 (2026-12-26)

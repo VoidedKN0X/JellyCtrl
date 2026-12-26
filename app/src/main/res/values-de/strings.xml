@@ -55,6 +55,7 @@
     <string name="lock_repeat_pin">Gib dieselbe PIN noch einmal ein</string>
     <string name="lock_pin_too_easy">Zu leicht zu erraten. Versuche eine weniger offensichtliche PIN.</string>
     <string name="lock_pin_mismatch">Die PINs stimmen nicht überein. Fang noch einmal an.</string>
+    <string name="lock_saving">Wird gespeichert…</string>
     <string name="lock_save_failed">PIN konnte nicht gespeichert werden. Versuche es erneut.</string>
     <string name="lock_off_failed">Die Sperre konnte nicht ausgeschaltet werden und ist noch an. Versuche es noch einmal.</string>
     <string name="lock_ok">OK</string>
@@ -66,7 +67,7 @@
     <string name="app_lock_footer">Bereits laufende Musik und laufende Downloads gehen weiter, während JellyCtrl gesperrt ist, mit ihren Steuerelementen in der Benachrichtigung und auf dem Sperrbildschirm. Sie behalten die nötige Anmeldung im Speicher, bis sie enden; alles Neue erfordert ein Entsperren.</string>
     <string name="lock_prompt_subtitle">Deine Jellyfin-Mediathek</string>
     <string name="lock_forgot_body">Die PIN kann nicht wiederhergestellt werden, da sie deine Anmeldungen verschlüsselt. JellyCtrl entfernt alle Konten und Server und löscht die Downloads, zwischengespeicherten Bilder und Einstellungen auf diesem Handy. Auf deinem Jellyfin-Server ändert sich nichts. Wenn dein Handy eine Displaysperre hat, bestätigst du zuerst damit.</string>
-    <string name="lock_erase_failed">Die App-Sperre ist noch an: Etwas konnte nicht gelöscht werden. Versuche es erneut oder lösche den Speicher von JellyCtrl in den Android-Einstellungen.</string>
+    <string name="lock_erase_failed">Die Sperre ist noch an: Nicht alles ist gelöscht. Versuche es erneut.</string>
     <string name="lock_reset_server_title">Noch auf dem Server aufgeführt?</string>
     <string name="lock_reset_server_body">JellyCtrl ist wieder leer und die App-Sperre ist aus. Die Abmeldung auf deinem Jellyfin-Server war nicht möglich, deshalb kann dieses Handy dort noch als angemeldet aufgeführt sein. Ein Administrator kann es im Dashboard des Servers unter „Geräte“ entfernen.</string>
     <string name="lock_forgot_confirm">Konten entfernen und zurücksetzen</string>
@@ -868,7 +869,7 @@
     <string name="syncplay_x_joined">%1$s ist der Gruppe beigetreten</string>
     <string name="syncplay_x_left">%1$s hat die Gruppe verlassen</string>
     <string name="syncplay_group_gone">Diese Gruppe gibt es nicht mehr</string>
-    <string name="syncplay_access_denied">Jemand in der Gruppe sieht diesen Titel nicht in seinen Mediatheken, daher wurde er nicht gestartet</string>
+    <string name="syncplay_access_denied">Nicht gestartet: Jemand in der Gruppe sieht diesen Titel nicht.</string>
     <string name="syncplay_no_connection">Die Live-Verbindung des Servers ist nicht erreichbar. Prüfe die Verbindung und versuche es erneut.</string>
     <string name="syncplay_nothing_playing">Die Gruppe spielt gerade nichts ab</string>
     <string name="syncplay_no_answer">Die Gruppe hat nicht geantwortet. Prüfe die Verbindung und versuche es erneut.</string>
@@ -928,8 +929,8 @@
     <string name="signin_shut_retry">Erneut versuchen</string>
     <string name="signin_shut_still">Sie lässt sich immer noch nicht öffnen. Es wurde nichts geändert.</string>
     <string name="signin_shut_other">Stattdessen %1$s öffnen</string>
-    <string name="storage_no_save">Der sichere Speicher des Telefons hat nicht geantwortet, deshalb konnte das nicht gespeichert werden. Versuche es gleich noch einmal. Passiert das weiterhin, starte das Telefon neu.</string>
-    <string name="no_answer_check_first">Der Server hat nicht geantwortet. Es ist nicht bekannt, ob dies ausgeführt wurde. Prüfe es, bevor du es wiederholst.</string>
+    <string name="storage_no_save">Nicht gespeichert: sicherer Speicher antwortet nicht. Später nochmal.</string>
+    <string name="no_answer_check_first">Unklar, ob es ausgeführt wurde: keine Antwort. Erst nachsehen.</string>
     <string name="not_saved_on_phone">Das Handy konnte dies nicht speichern. Prüfe, ob der Speicher voll ist.</string>
     <string name="page_answered">Statt Jellyfin hat eine Webseite geantwortet, das wurde also vermutlich nicht ausgeführt.</string>
     <string name="settings_unreadable">Deine Einstellungen können nicht gelesen werden</string>

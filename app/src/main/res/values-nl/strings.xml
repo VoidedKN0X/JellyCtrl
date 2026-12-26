@@ -57,6 +57,7 @@
     <string name="lock_repeat_pin">Geef dezelfde pincode nog eens in</string>
     <string name="lock_pin_too_easy">Te makkelijk te raden. Kies een minder voor de hand liggende pincode.</string>
     <string name="lock_pin_mismatch">De pincodes kwamen niet overeen. Begin opnieuw.</string>
+    <string name="lock_saving">Opslaan…</string>
     <string name="lock_save_failed">De pincode kon niet worden opgeslagen. Probeer opnieuw.</string>
     <string name="lock_off_failed">De vergrendeling kon niet worden uitgezet en staat nog aan. Probeer het opnieuw.</string>
     <string name="lock_ok">OK</string>
@@ -68,7 +69,7 @@
     <string name="app_lock_footer">Muziek die al speelt en downloads die bezig zijn, lopen door terwijl JellyCtrl vergrendeld is, met hun bediening in de melding en op het vergrendelscherm. Ze houden de aanmelding die ze nodig hebben in het geheugen tot ze stoppen; voor al het nieuwe moet je ontgrendelen.</string>
     <string name="lock_prompt_subtitle">Je Jellyfin-bibliotheek</string>
     <string name="lock_forgot_body">De pincode kan niet worden hersteld, omdat ze je aanmeldingen versleutelt. JellyCtrl verwijdert elk account en elke server, en wist de downloads, bewaarde afbeeldingen en instellingen op deze telefoon. Op je Jellyfin-server verandert er niets. Heeft je telefoon een schermvergrendeling, dan bevestig je eerst daarmee.</string>
-    <string name="lock_erase_failed">De app-vergrendeling staat nog aan: iets kon niet verwijderd worden. Probeer het opnieuw, of wis de opslag van JellyCtrl in de instellingen van Android.</string>
+    <string name="lock_erase_failed">De vergrendeling staat nog aan: niet alles is gewist. Probeer opnieuw.</string>
     <string name="lock_reset_server_title">Nog vermeld op de server?</string>
     <string name="lock_reset_server_body">JellyCtrl is weer leeg en de app-vergrendeling staat uit. Afmelden op je Jellyfin-server lukte niet, dus deze telefoon kan daar nog als aangemeld staan. Een beheerder kan hem verwijderen onder Apparaten in het dashboard van de server.</string>
     <string name="lock_forgot_confirm">Accounts verwijderen en resetten</string>
@@ -880,7 +881,7 @@
     <string name="syncplay_x_joined">%1$s is bij de groep gekomen</string>
     <string name="syncplay_x_left">%1$s heeft de groep verlaten</string>
     <string name="syncplay_group_gone">Die groep bestaat niet meer</string>
-    <string name="syncplay_access_denied">Iemand in de groep ziet deze titel niet in zijn of haar bibliotheken, dus hij is niet gestart</string>
+    <string name="syncplay_access_denied">Niet gestart: iemand in de groep ziet deze titel niet.</string>
     <string name="syncplay_no_connection">De live verbinding met de server kwam niet tot stand. Controleer de verbinding en probeer opnieuw.</string>
     <string name="syncplay_nothing_playing">De groep speelt nu niets af</string>
     <string name="syncplay_no_answer">De groep antwoordde niet. Controleer de verbinding en probeer opnieuw.</string>
@@ -941,8 +942,8 @@
     <string name="signin_shut_retry">Opnieuw proberen</string>
     <string name="signin_shut_still">Het kan nog steeds niet geopend worden. Er is niets veranderd.</string>
     <string name="signin_shut_other">%1$s openen</string>
-    <string name="storage_no_save">De beveiligde opslag van de telefoon gaf geen antwoord, dus dit kon niet worden bewaard. Probeer het zo meteen opnieuw. Blijft dit gebeuren, herstart dan de telefoon.</string>
-    <string name="no_answer_check_first">De server gaf geen antwoord, dus het is niet bekend of dit is uitgevoerd. Kijk dat eerst na voor je het opnieuw doet.</string>
+    <string name="storage_no_save">Niet bewaard: de beveiligde opslag antwoordt niet. Probeer zo opnieuw.</string>
+    <string name="no_answer_check_first">Niet zeker of het gebeurd is: geen antwoord. Kijk dat eerst na.</string>
     <string name="not_saved_on_phone">De telefoon kon dit niet opslaan. Kijk of de opslag vol is.</string>
     <string name="page_answered">Er antwoordde een webpagina in plaats van Jellyfin, dus dit is waarschijnlijk niet gebeurd.</string>
     <string name="settings_unreadable">Je instellingen kunnen niet gelezen worden</string>

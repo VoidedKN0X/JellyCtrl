@@ -57,6 +57,7 @@
     <string name="lock_repeat_pin">Enter the same PIN again</string>
     <string name="lock_pin_too_easy">Too easy to guess. Try a less obvious PIN.</string>
     <string name="lock_pin_mismatch">The PINs didn\'t match. Start again.</string>
+    <string name="lock_saving">Saving…</string>
     <string name="lock_save_failed">Couldn\'t save the PIN. Try again.</string>
     <string name="lock_off_failed">The lock couldn\'t be turned off and is still on. Try again.</string>
     <string name="lock_ok">OK</string>
@@ -68,7 +69,7 @@
     <string name="app_lock_footer">Music that\'s already playing and downloads in progress carry on while JellyCtrl is locked, with their controls in the notification and on the lock screen. They keep the sign-in they need in memory until they stop; anything new needs an unlock.</string>
     <string name="lock_prompt_subtitle">Your Jellyfin library</string>
     <string name="lock_forgot_body">The PIN can\'t be recovered, because it encrypts your sign-ins. JellyCtrl will remove every account and server, and delete the downloads, cached pictures and settings kept on this phone. Nothing changes on your Jellyfin server. If your phone has a screen lock, you\'ll confirm with it first.</string>
-    <string name="lock_erase_failed">The app lock is still on: something couldn\'t be deleted. Try again, or clear JellyCtrl\'s storage in Android\'s settings.</string>
+    <string name="lock_erase_failed">The app lock is still on: not everything could be deleted. Try again.</string>
     <string name="lock_reset_server_title">Still listed on the server?</string>
     <string name="lock_reset_server_body">JellyCtrl is empty again and the app lock is off. It couldn\'t sign out on your Jellyfin server, so this phone can still be listed there as signed in. An administrator can remove it under Devices on the server\'s dashboard.</string>
     <string name="lock_forgot_confirm">Remove accounts and reset</string>
@@ -880,7 +881,7 @@
     <string name="syncplay_x_joined">%1$s joined the group</string>
     <string name="syncplay_x_left">%1$s left the group</string>
     <string name="syncplay_group_gone">That group no longer exists</string>
-    <string name="syncplay_access_denied">Someone in the group can\'t see this title in their libraries, so it wasn\'t started</string>
+    <string name="syncplay_access_denied">Not started: someone in the group can\'t see this title.</string>
     <string name="syncplay_no_connection">Couldn\'t reach the server\'s live connection. Check the connection and try again.</string>
     <string name="syncplay_nothing_playing">The group isn\'t playing anything right now</string>
     <string name="syncplay_no_answer">The group didn\'t answer. Check the connection and try again.</string>
@@ -941,8 +942,8 @@
     <string name="signin_shut_retry">Try again</string>
     <string name="signin_shut_still">It still can\'t be opened. Nothing was changed.</string>
     <string name="signin_shut_other">Open %1$s instead</string>
-    <string name="storage_no_save">The phone\'s secure storage didn\'t answer, so this couldn\'t be saved. Try again in a moment. If this keeps happening, restart the phone.</string>
-    <string name="no_answer_check_first">The server didn\'t answer, so it isn\'t known whether this was done. Check first before you do it again.</string>
+    <string name="storage_no_save">Not saved: the phone\'s secure storage didn\'t answer. Try again soon.</string>
+    <string name="no_answer_check_first">Not known if it was done: no answer. Check before you repeat it.</string>
     <string name="not_saved_on_phone">The phone couldn\'t save this. Check whether its storage is full.</string>
     <string name="page_answered">A web page answered instead of Jellyfin, so this was probably not done.</string>
     <string name="settings_unreadable">Your settings can\'t be read</string>

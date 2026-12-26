@@ -55,6 +55,7 @@
     <string name="lock_repeat_pin">Saisissez à nouveau le même code PIN</string>
     <string name="lock_pin_too_easy">Trop facile à deviner. Choisissez un code PIN moins évident.</string>
     <string name="lock_pin_mismatch">Les codes PIN ne correspondent pas. Recommencez.</string>
+    <string name="lock_saving">Enregistrement…</string>
     <string name="lock_save_failed">Impossible d\'enregistrer le code PIN. Réessayez.</string>
     <string name="lock_off_failed">Le verrouillage n\'a pas pu être désactivé et reste actif. Réessayez.</string>
     <string name="lock_ok">OK</string>
@@ -66,7 +67,7 @@
     <string name="app_lock_footer">La musique en cours de lecture et les téléchargements en cours continuent pendant que JellyCtrl est verrouillé, avec leurs commandes dans la notification et sur l\'écran de verrouillage. Ils gardent en mémoire la connexion dont ils ont besoin jusqu\'à leur arrêt ; toute nouvelle action nécessite un déverrouillage.</string>
     <string name="lock_prompt_subtitle">Votre bibliothèque Jellyfin</string>
     <string name="lock_forgot_body">Le code PIN ne peut pas être récupéré, car il chiffre vos connexions. JellyCtrl supprimera tous les comptes et serveurs, ainsi que les téléchargements, images en cache et paramètres conservés sur ce téléphone. Rien ne change sur votre serveur Jellyfin. Si votre téléphone a un verrouillage d\'écran, vous le confirmerez d\'abord avec celui-ci.</string>
-    <string name="lock_erase_failed">Le verrouillage est toujours actif : un élément n\'a pas pu être supprimé. Réessayez, ou effacez le stockage de JellyCtrl dans les paramètres Android.</string>
+    <string name="lock_erase_failed">Verrouillage toujours actif : tout n\'a pas été supprimé. Réessayez.</string>
     <string name="lock_reset_server_title">Encore présent sur le serveur ?</string>
     <string name="lock_reset_server_body">JellyCtrl est de nouveau vide et le verrouillage est désactivé. La déconnexion sur votre serveur Jellyfin n\'a pas été possible : ce téléphone peut donc encore y figurer comme connecté. Un administrateur peut le retirer sous « Appareils » dans le tableau de bord du serveur.</string>
     <string name="lock_forgot_confirm">Supprimer les comptes et réinitialiser</string>
@@ -868,7 +869,7 @@
     <string name="syncplay_x_joined">%1$s a rejoint le groupe</string>
     <string name="syncplay_x_left">%1$s a quitté le groupe</string>
     <string name="syncplay_group_gone">Ce groupe n\'existe plus</string>
-    <string name="syncplay_access_denied">Quelqu\'un du groupe ne voit pas ce titre dans ses médiathèques, donc la lecture n\'a pas démarré</string>
+    <string name="syncplay_access_denied">Pas démarré : quelqu\'un du groupe ne voit pas ce titre.</string>
     <string name="syncplay_no_connection">Impossible de joindre la connexion en direct du serveur. Vérifiez la connexion et réessayez.</string>
     <string name="syncplay_nothing_playing">Le groupe ne lit rien en ce moment</string>
     <string name="syncplay_no_answer">Le groupe n\'a pas répondu. Vérifiez la connexion et réessayez.</string>
@@ -928,8 +929,8 @@
     <string name="signin_shut_retry">Réessayer</string>
     <string name="signin_shut_still">Elle ne peut toujours pas être ouverte. Rien n\'a été modifié.</string>
     <string name="signin_shut_other">Ouvrir %1$s à la place</string>
-    <string name="storage_no_save">Le stockage sécurisé du téléphone n\'a pas répondu, donc rien n\'a pu être enregistré. Réessayez dans un instant. Si cela continue, redémarrez le téléphone.</string>
-    <string name="no_answer_check_first">Le serveur n\'a pas répondu : on ne sait pas si l\'action a été effectuée. Vérifiez avant de recommencer.</string>
+    <string name="storage_no_save">Non enregistré : le stockage sécurisé ne répond pas. Réessayez.</string>
+    <string name="no_answer_check_first">On ignore si c\'est fait : pas de réponse. Vérifiez d\'abord.</string>
     <string name="not_saved_on_phone">Le téléphone n\'a pas pu enregistrer ceci. Vérifiez si son stockage est plein.</string>
     <string name="page_answered">Une page web a répondu à la place de Jellyfin : cela n\'a probablement pas été fait.</string>
     <string name="settings_unreadable">Vos réglages ne peuvent pas être lus</string>
