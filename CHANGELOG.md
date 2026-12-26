@@ -21,6 +21,7 @@ CHECKED_LINE
 - "Not known if it was done" now comes first in the message after a change without an answer, so that it isn't cut off.
 - Two more messages say first what happened: when something couldn't be saved, and when a title in SyncPlay wasn't started.
 - After a wrong PIN, some of the keys you had pressed lost their background.
+- When your settings can't be read, saving them to a file no longer leaves an empty file behind.
 
 ### Changed
 - **Turning on fingerprint unlock asks for your PIN first.** That way nobody can add their own finger while the app happens to be open. If it is on already, nothing changes.
