@@ -59,7 +59,52 @@ class SentOnceTest {
             assertEquals(1, taken(kept) { port, http -> client(port, http).addToPlaylist("1", listOf("2")) })
             assertEquals(1, taken(kept) { port, http -> client(port, http).restartServer() })
             assertEquals(1, taken(kept) { port, http -> client(port, http).deleteItem("1") })
+            assertEquals(1, taken(kept) { port, http -> client(port, http).setPlayed("1", true) })
+            assertEquals(1, taken(kept) { port, http -> client(port, http).setPlayed("1", false) })
+            assertEquals(1, taken(kept) { port, http -> client(port, http).setFavorite("1", true) })
+            assertEquals(1, taken(kept) { port, http -> client(port, http).reportStart(PLACE) })
+            assertEquals(1, taken(kept) { port, http -> client(port, http).reportStopped(PLACE) })
+            for (path in listOf("Ready", "Buffering", "Pause", "Unpause", "Seek", "NextItem")) {
+                assertEquals(path, 1, taken(kept) { port, http -> client(port, http).postUnit("SyncPlay/$path") })
+            }
         }
+    }
+
+    /** The place while something plays, and SyncPlay's delay, use the kept connection; after the server ended it they still arrive. */
+    @Test fun whatIsSaidAgainAndAgainKeepsItsConnection() {
+        val connections = AtomicInteger()
+        val seen = java.util.concurrent.CopyOnWriteArrayList<String>()
+        ServerSocket(0, 50, InetAddress.getByName("127.0.0.1")).use { server ->
+            thread(isDaemon = true) {
+                while (true) {
+                    val c = runCatching { server.accept() }.getOrNull() ?: break
+                    connections.incrementAndGet()
+                    thread(isDaemon = true) {
+                        runCatching {
+                            c.soTimeout = 1000 // Ends the connection after a second without a request.
+                            val r = c.getInputStream().bufferedReader()
+                            while (true) {
+                                val head = generateSequence { r.readLine()?.ifEmpty { null } }.toList().ifEmpty { break }
+                                repeat(head.firstOrNull { it.startsWith("Content-Length: ") }?.substringAfter(": ")?.toInt() ?: 0) { r.read() }
+                                seen += head[0].substringBeforeLast(' ')
+                                c.getOutputStream().write("HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n".toByteArray())
+                            }
+                        }
+                        runCatching { c.close() }
+                    }
+                }
+            }
+            val api = client(server.localPort, OkHttpClient())
+            runBlocking {
+                repeat(5) { api.reportProgress(PLACE) }
+                repeat(3) { api.postUnit("SyncPlay/Ping") }
+                assertEquals(1, connections.get())
+                Thread.sleep(2500)
+                api.reportProgress(PLACE)
+            }
+        }
+        assertEquals(2, connections.get())
+        assertEquals(List(5) { "POST /Sessions/Playing/Progress" } + List(3) { "POST /SyncPlay/Ping" } + "POST /Sessions/Playing/Progress", seen.toList())
     }
 
     /** A proxy's sign-in page with "200 OK" isn't the server's answer; an empty one, {} and true are. */
@@ -81,5 +126,6 @@ class SentOnceTest {
 
     private companion object {
         const val PONG = "{}"
+        val PLACE = ProgressReport("1", null, null, 10, false, "DirectPlay", null, null)
     }
 }

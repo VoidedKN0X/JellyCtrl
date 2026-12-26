@@ -138,7 +138,8 @@ class JellyfinClient(
         body: RequestBody? = null,
     ): String = withContext(Dispatchers.IO) {
         // A change goes out once: OkHttp would repeat it by itself when the connection ends before the answer.
-        val once = if (method == "GET" || onlyAsks(path)) null else Once(body ?: EMPTY_BODY)
+        val change = method != "GET" && !onlyAsks(path)
+        val once = if (change && !mayRepeat(path)) Once(body ?: EMPTY_BODY) else null
         val reqBody = once ?: body ?: if (method == "POST") EMPTY_BODY else null
         val request = Request.Builder()
             .url(url(path, params))
@@ -155,7 +156,7 @@ class JellyfinClient(
         }
         answer.use { resp ->
             // Code 0: whatever the reading was answered with isn't about the change.
-            if (once != null && turnedIntoARead(resp, method)) throw ApiException(0, str(R.string.error_change_redirected, resp.request.url.host))
+            if (change && turnedIntoARead(resp, method)) throw ApiException(0, str(R.string.error_change_redirected, resp.request.url.host))
             val text = resp.body?.string().orEmpty()
             if (!resp.isSuccessful) {
                 val msg = when (resp.code) {
@@ -167,10 +168,17 @@ class JellyfinClient(
                 throw ApiException(resp.code, msg)
             }
             // A page from something in between (a proxy's sign-in) isn't the server's answer, also with "200 OK".
-            if (once != null && text.trimStart().startsWith("<")) throw ApiException(resp.code, str(R.string.page_answered))
+            if (change && text.trimStart().startsWith("<")) throw ApiException(resp.code, str(R.string.page_answered))
             text
         }
     }
+
+    /**
+     * These say again and again how things are: the place while something plays, and SyncPlay's delay. The server only writes
+     * that down, so a second time changes nothing, and they keep their connection. (SyncPlay's Ready and Buffering are not
+     * like that: they can pause the group or let it go on.)
+     */
+    private fun mayRepeat(path: String) = path == "Sessions/Playing/Progress" || path == "SyncPlay/Ping"
 
     /** These are a POST, but only ask for something or sign in. */
     private fun onlyAsks(path: String) = path.startsWith("Users/Authenticate") || path.startsWith("QuickConnect/") || path.endsWith("/PlaybackInfo")
