@@ -51,6 +51,8 @@ data class DownloadEntry(
     val bitrate: Long = 0,
     /** Subtitles saved next to it, for offline playback. */
     val subtitles: List<DownloadedSub> = emptyList(),
+    /** Where watching it on this phone last stopped, once the server knew; what it doesn't know yet waits in [OfflineProgressStore]. */
+    val lastPlace: PendingProgress? = null,
 ) {
     val converted: Boolean get() = bitrate > 0
     val item: BaseItemDto
@@ -189,6 +191,13 @@ class DownloadRepository(private val context: Context, private val scope: Corout
 
     suspend fun upsert(entry: DownloadEntry) {
         kept.change { list -> list.filterNot { it.itemId == entry.itemId } + entry }
+    }
+
+    /** Watching stopped at [place], and the server knows: without a connection the next start is there too. */
+    suspend fun reached(place: PendingProgress) {
+        awaitLoaded()
+        val e = find(place.itemId) ?: return
+        if (e.accountKey == place.accountKey && (e.lastPlace?.at ?: 0L) < place.at) modify(place.itemId) { it.copy(lastPlace = place) }
     }
 
     suspend fun modify(itemId: String, persist: Boolean = true, change: (DownloadEntry) -> DownloadEntry) {

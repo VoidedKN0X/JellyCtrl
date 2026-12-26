@@ -2,6 +2,8 @@ package com.vknxworks.jellyctrl
 
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.CancellationException
+import com.vknxworks.jellyctrl.data.api.BaseItemDto
+import com.vknxworks.jellyctrl.data.download.ProgressRules
 import com.vknxworks.jellyctrl.ui.components.friendlyMessage
 import android.widget.Toast
 import android.content.Context
@@ -99,7 +101,21 @@ class AppContainer(val context: Context) {
     }
 
     /** Playback reports to the server, in the order they happened. */
-    val playReports = com.vknxworks.jellyctrl.player.PlayReports(appScope)
+    val playReports = com.vknxworks.jellyctrl.player.PlayReports(appScope).also {
+        offlineProgress.inLine = it::turn
+        offlineProgress.onSent = downloads::reached
+        offlineProgress.mayKeep = { key ->
+            // Not when the list of accounts can't be read, or one was set aside: it may be in there.
+            !sessions.loadedOrNot() || sessions.accounts.value.any { a -> a.key == key } || sessions.mayMissSome() || settings.hasAside()
+        }
+    }
+
+    /** [item] with the place this phone knows better than whoever told about it: a download watched here, not sent yet. */
+    fun atWaitingPlace(item: BaseItemDto, account: String? = sessions.active.value?.account?.key): BaseItemDto =
+        ProgressRules.at(item, account?.let { offlineProgress.waiting(it, item.id) })
+
+    /** What is known of a download without the server, with where watching it on this phone last stopped. */
+    fun downloadedItem(id: String): BaseItemDto? = downloads.find(id)?.let { atWaitingPlace(ProgressRules.at(it.item, it.lastPlace), it.accountKey) }
 
     /**
      * An encrypted file of the app (the download list or the offline positions) can't be opened. Nothing is

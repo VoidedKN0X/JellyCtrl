@@ -6,6 +6,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import java.io.IOException
 
 /**
  * What the server is told about playing (started, how far, stopped), one at a time and in the order it happened, for the
@@ -19,6 +20,9 @@ class PlayReports(private val scope: CoroutineScope, private val limitMs: Long =
     /** The last report asked for, per item. */
     private val newest = HashMap<String, Long>()
     private var count = 0L
+
+    /** Runs [post] in the same line, at most [limitMs]: what else is sent about playing can't overtake it. Throws what it throws. */
+    suspend fun turn(post: suspend () -> Unit) = line.withLock { withTimeoutOrNull(limitMs) { post(); true } ?: throw IOException("no answer") }.let { }
 
     /**
      * Sends [post] when it's its turn; [done] after it arrived, not in line, [failed] when it didn't. "How far" is left out

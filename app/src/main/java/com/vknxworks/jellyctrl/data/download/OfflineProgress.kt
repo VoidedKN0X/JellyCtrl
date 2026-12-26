@@ -10,12 +10,17 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.vknxworks.jellyctrl.container
 import com.vknxworks.jellyctrl.data.api.ApiException
+import com.vknxworks.jellyctrl.data.api.BaseItemDto
 import com.vknxworks.jellyctrl.data.api.JellyfinClient
+import com.vknxworks.jellyctrl.data.api.UserItemData
+import com.vknxworks.jellyctrl.data.api.item
 import com.vknxworks.jellyctrl.data.api.PlainJson
 import com.vknxworks.jellyctrl.data.crypto.DataKeyStore
 import com.vknxworks.jellyctrl.data.crypto.Kept
 import com.vknxworks.jellyctrl.data.crypto.KeptFile
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -31,6 +36,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.io.File
 import java.time.Instant
+import java.time.OffsetDateTime
 import java.util.concurrent.ConcurrentHashMap
 
 /** Where a download watched offline got to, waiting to be sent to the server. */
@@ -64,6 +70,28 @@ object ProgressRules {
         }
     }
 
+    /** When the server last heard of playing it, ms since 1970; 0 when it doesn't say. */
+    fun playedAt(ud: UserItemData?): Long = ud?.lastPlayedDate?.let { runCatching { OffsetDateTime.parse(it).toInstant().toEpochMilli() }.getOrNull() } ?: 0L
+
+    /**
+     * [item] with [place] as where it was left: when that was watched after what the item itself knows. Under 5 % and "watched"
+     * both start at the beginning, as on the server.
+     */
+    fun at(item: BaseItemDto, place: PendingProgress?): BaseItemDto {
+        val ud = item.userData ?: UserItemData()
+        if (place == null || place.at <= playedAt(ud)) return item
+        val update = toUpdate(place)
+        val runtime = place.runtimeTicks?.takeIf { it > 0 }
+        val ticks = update?.positionTicks ?: 0L
+        return item.copy(
+            userData = ud.copy(
+                playbackPositionTicks = ticks, played = ud.played || update?.played == true,
+                playedPercentage = if (ticks > 0 && runtime != null) ticks * 100.0 / runtime else null,
+                lastPlayedDate = Instant.ofEpochMilli(place.at).toString(),
+            ),
+        )
+    }
+
     /** Adds [new] to [list]: only the latest per account and item is kept. */
     fun merge(list: List<PendingProgress>, new: PendingProgress): List<PendingProgress> {
         val old = list.firstOrNull { it.accountKey == new.accountKey && it.itemId == new.itemId }
@@ -83,7 +111,19 @@ object ProgressRules {
  * Playback of downloads while offline: positions and "watched" are kept on the phone and sent to
  * Jellyfin by [ProgressSyncWorker] as soon as there's a connection.
  */
-class OfflineProgressStore(dir: File, scope: CoroutineScope, keys: DataKeyStore, private val scheduleSync: () -> Unit) {
+class OfflineProgressStore(dir: File, private val scope: CoroutineScope, keys: DataKeyStore, private val scheduleSync: () -> Unit) {
+    /** Runs a report when it's its turn, between those of the players (see [com.vknxworks.jellyctrl.player.PlayReports.turn]). */
+    var inLine: suspend (suspend () -> Unit) -> Unit = { it() }
+
+    /** Whether places of this account are kept at all: not when it has signed out. */
+    var mayKeep: suspend (String) -> Boolean = { true }
+
+    /** The server got this place from [flush]. */
+    var onSent: suspend (PendingProgress) -> Unit = {}
+
+    /** The place of [itemId] that still waits to be sent. */
+    fun waiting(accountKey: String, itemId: String): PendingProgress? = _pending.value.firstOrNull { it.accountKey == accountKey && it.itemId == itemId }
+
     private val _pending = MutableStateFlow<List<PendingProgress>>(emptyList())
     val pending: StateFlow<List<PendingProgress>> = _pending.asStateFlow()
 
@@ -127,8 +167,12 @@ class OfflineProgressStore(dir: File, scope: CoroutineScope, keys: DataKeyStore,
     /** Keeps a place that didn't reach the server, watched at [at]; not when the server has got a newer one meanwhile. */
     fun record(accountKey: String, itemId: String, positionTicks: Long, runtimeTicks: Long?, at: Long) {
         val p = PendingProgress(accountKey, itemId, positionTicks, runtimeTicks, at)
-        kept.post { if (known(p)) it else ProgressRules.merge(it, p).takeLast(ProgressRules.MAX_PENDING) }
-        scheduleSync()
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            // Signed out meanwhile: nothing is kept for that account any more.
+            if (!mayKeep(accountKey)) return@launch
+            kept.post { if (known(p)) it else ProgressRules.merge(it, p).takeLast(ProgressRules.MAX_PENDING) }
+            scheduleSync()
+        }
     }
 
     /** The server got a place that was watched at [at]: an older one that still waits here must not go over it. */
@@ -139,22 +183,37 @@ class OfflineProgressStore(dir: File, scope: CoroutineScope, keys: DataKeyStore,
     }
 
     /** Sends everything waiting for [accountKey] with [client]. Returns false when something has to be tried again later. */
-    suspend fun flush(accountKey: String, client: JellyfinClient): Boolean {
+    suspend fun flush(accountKey: String, client: JellyfinClient): Boolean = flush(accountKey, { ProgressRules.playedAt(client.item(it).userData) }) { p, update ->
+        client.postUnit(
+            "UserItems/${p.itemId}/UserData",
+            mapOf("userId" to client.requireUserId()),
+            buildJsonObject {
+                put("PlaybackPositionTicks", update.positionTicks)
+                if (update.played) put("Played", true)
+                put("LastPlayedDate", Instant.ofEpochMilli(p.at).toString())
+            },
+        )
+    }
+
+    /** [playedAt]: when the server last heard of playing an item. */
+    internal suspend fun flush(accountKey: String, playedAt: suspend (String) -> Long = { 0L }, send: suspend (PendingProgress, UserDataUpdate) -> Unit): Boolean {
         kept.ready.first { it }
         var ok = true
         _pending.value.filter { it.accountKey == accountKey }.forEach { p ->
-            val update = if (known(p)) null else ProgressRules.toUpdate(p)
-            val sent = if (update == null) true else try {
-                client.postUnit(
-                    "UserItems/${p.itemId}/UserData",
-                    mapOf("userId" to client.requireUserId()),
-                    buildJsonObject {
-                        put("PlaybackPositionTicks", update.positionTicks)
-                        if (update.played) put("Played", true)
-                        put("LastPlayedDate", Instant.ofEpochMilli(p.at).toString())
-                    },
-                )
+            val sent = try {
+                inLine {
+                    // Looked at when it's its turn: a newer place may have arrived meanwhile.
+                    val update = if (known(p)) null else ProgressRules.toUpdate(p)
+                    // Watched later on another device: that one holds, and this one is dropped.
+                    if (update != null && playedAt(p.itemId) <= p.at) {
+                        send(p, update)
+                        arrived(p.accountKey, p.itemId, p.at)
+                        onSent(p)
+                    }
+                }
                 true
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: ApiException) {
                 // The item is gone from the server, or this account can't change it: nothing more to do.
                 e.code == 400 || e.code == 403 || e.code == 404

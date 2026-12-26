@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.vknxworks.jellyctrl.AppContainer
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
+import com.vknxworks.jellyctrl.data.download.PendingProgress
 import com.vknxworks.jellyctrl.data.api.BaseItemDto
 import com.vknxworks.jellyctrl.data.api.ChapterInfo
 import com.vknxworks.jellyctrl.data.api.ItemQuery
@@ -434,9 +435,9 @@ class PlayerViewModel(
                 val local = c.downloads.completedFile(id)
                 val cl = client
                 val it: BaseItemDto = if (cl != null && c.isOnline()) {
-                    runCatching { cl.item(id) }.getOrElse { e -> c.downloads.find(id)?.item ?: throw e }
+                    runCatching { c.atWaitingPlace(cl.item(id)) }.getOrElse { e -> c.downloadedItem(id) ?: throw e }
                 } else {
-                    c.downloads.find(id)?.item ?: throw IllegalStateException(str(R.string.you_re_offline_and_this_isn))
+                    c.downloadedItem(id) ?: throw IllegalStateException(str(R.string.you_re_offline_and_this_isn))
                 }
                 item = it
                 val resumeMs = it.userData?.playbackPositionTicks?.ticksToMs() ?: 0L
@@ -1082,7 +1083,10 @@ class PlayerViewModel(
         c.playReports.send(kind, r.itemId, done = { cl.done() }, failed = ::keepForLater) {
             cl.block(r)
             // "Started" isn't a place yet.
-            if (kind != PlayReports.Kind.START) account()?.let { a -> c.offlineProgress.arrived(a, r.itemId, at) }
+            if (kind != PlayReports.Kind.START) account()?.let { a ->
+                c.offlineProgress.arrived(a, r.itemId, at)
+                if (kind == PlayReports.Kind.STOP) c.downloads.reached(PendingProgress(a, r.itemId, r.positionTicks, it?.runTimeTicks, at))
+            }
         }
     }
 

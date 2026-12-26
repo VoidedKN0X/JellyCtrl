@@ -1,5 +1,6 @@
 package com.vknxworks.jellyctrl.data.download
 
+import com.vknxworks.jellyctrl.data.api.ApiException
 import com.vknxworks.jellyctrl.data.crypto.DataKeyStore
 import com.vknxworks.jellyctrl.data.crypto.KeyWrapper
 import com.vknxworks.jellyctrl.player.PlayReports
@@ -8,6 +9,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
@@ -16,6 +18,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
@@ -75,6 +78,76 @@ class OfflineProgressStoreTest {
         until { store.places().size == 2 }
         delay(100)
         assertEquals(listOf(40L, 40L), store.places())
+    }
+
+    @Test fun whatTheSyncSentCountsAsArrived() = runBlocking {
+        val store = open()
+        val sent = ArrayList<Long>()
+        val told = ArrayList<Long>()
+        store.onSent = { told += it.at }
+        store.record("a", "film", 40, 100, at = 40)
+        store.record("a", "gone", 40, 100, at = 40)
+        until { store.places().size == 2 }
+        assertTrue(store.flush("a") { p, u -> if (p.itemId == "gone") throw ApiException(404, "") else sent += u.positionTicks })
+        assertEquals(listOf(40L), sent)
+        assertEquals("a 404 isn't told as arrived", listOf(40L), told)
+        until { store.places().isEmpty() }
+        // An older report that only fails now.
+        store.record("a", "film", 10, 100, at = 10)
+        store.record("a", "gone", 10, 100, at = 10)
+        until { store.places().isNotEmpty() }
+        delay(100)
+        assertEquals(listOf("gone"), store.pending.value.map { it.itemId })
+    }
+
+    @Test fun theSyncWaitsItsTurnAndLeavesOutWhatIsOldByThen() = runBlocking {
+        val store = open()
+        val reports = PlayReports(scope)
+        store.inLine = reports::turn
+        store.record("a", "film", 10, 100, at = 10)
+        until { store.places().size == 1 }
+        val answer = CompletableDeferred<Unit>()
+        reports.tell(store, Kind.STOP, 40) { answer.await() }
+        val sync = async(Dispatchers.Default) { store.flush("a") { _, _ -> error("an old place went over a newer one") } }
+        delay(100)
+        answer.complete(Unit)
+        assertTrue(withTimeout(10_000) { sync.await() })
+        assertEquals(emptyList<Long>(), store.places())
+    }
+
+    @Test fun watchedLaterOnAnotherDeviceHolds() = runBlocking {
+        val store = open()
+        val told = ArrayList<Long>()
+        store.onSent = { told += it.at }
+        store.record("a", "film", 40, 100, at = 40)
+        store.record("a", "other", 40, 100, at = 40)
+        until { store.places().size == 2 }
+        val sent = ArrayList<String>()
+        assertTrue(store.flush("a", playedAt = { if (it == "film") 41 else 40 }) { p, _ -> sent += p.itemId })
+        assertEquals(listOf("other"), sent)
+        assertEquals(1, told.size)
+        assertEquals(emptyList<Long>(), store.places())
+        // No answer to the question: nothing is sent and nothing dropped.
+        store.record("a", "film", 50, 100, at = 50)
+        until { store.places().size == 1 }
+        assertFalse(store.flush("a", playedAt = { throw IOException() }) { p, _ -> sent += p.itemId })
+        assertEquals(1, sent.size)
+        assertEquals(listOf(50L), store.places())
+    }
+
+    @Test fun nothingIsKeptForAnAccountThatSignedOut() = runBlocking {
+        val store = open()
+        var out = false
+        store.mayKeep = { it != "a" || !out }
+        store.record("a", "film", 40, 100, at = 40)
+        until { store.places().size == 1 }
+        out = true
+        store.forget("a")
+        store.record("a", "film", 50, 100, at = 50)
+        store.record("b", "film", 60, 100, at = 60)
+        until { 60L in store.places() }
+        delay(100)
+        assertEquals(listOf(60L), store.places())
     }
 
     @Test fun whatWaitedFromBeforeGoesWhenANewerPlaceArrivesAndOnlyThat() = runBlocking {

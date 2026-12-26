@@ -4,6 +4,16 @@ What changed in each JellyCtrl release. Every release on the [Releases page](htt
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.18.5 (2026-12-26)
+
+CHECKED_LINE
+
+### Fixed
+- **A download starts where you left it, also without a connection.** It always started at the place it had when it was downloaded, so watching in two sittings meant looking for it again. Now the place where watching on this phone last stopped counts, unless the server knows a newer one. Watched to the end starts at the beginning.
+- A place that is sent once there is a connection again waits its turn between the other playback reports, and one that failed earlier can no longer go over it.
+- A place kept from watching without a connection is no longer sent when you watched further on another device since then.
+- After signing out, no place is kept for that account any more.
+
 ## v0.18.4 (2026-12-26)
 
 CHECKED_LINE
