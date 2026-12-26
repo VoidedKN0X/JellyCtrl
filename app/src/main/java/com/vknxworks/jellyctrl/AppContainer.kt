@@ -113,11 +113,14 @@ class AppContainer(val context: Context) {
 
     /** Marks [id] as watched or not, on the server and then in the downloads: an older place that still waits doesn't go over it. */
     suspend fun setPlayed(id: String, played: Boolean) {
-        val active = sessions.active.value ?: error("Not signed in")
-        active.client.setPlayed(id, played)
-        val at = System.currentTimeMillis()
-        // The server has it: what goes wrong here isn't a reason to say that it failed.
-        runCatching { (downloads.marked(active.account.key, id, played, at) + id).forEach { offlineProgress.arrived(active.account.key, it, at) } }
+        val active = sessions.active.value ?: error(str(R.string.not_signed_in))
+        // To its end, also when the page closes meanwhile: the server may have it already, and then the downloads need it too.
+        withContext(NonCancellable) {
+            active.client.setPlayed(id, played)
+            val at = System.currentTimeMillis()
+            // The server has it: what goes wrong here isn't a reason to say that it failed.
+            runCatching { (downloads.marked(active.account.key, id, played, at) + id).forEach { offlineProgress.arrived(active.account.key, it, at) } }
+        }
     }
 
     /** [item] with the place this phone knows better than whoever told about it: a download watched here, not sent yet. */
@@ -241,7 +244,7 @@ class AppContainer(val context: Context) {
 
     /** Client for the signed-in account. Screens are only shown while signed in. */
     val api: JellyfinClient
-        get() = sessions.active.value?.client ?: error("Not signed in")
+        get() = sessions.active.value?.client ?: error(str(R.string.not_signed_in))
 
     init {
         AppLock.onLocked = { onLocked() }
