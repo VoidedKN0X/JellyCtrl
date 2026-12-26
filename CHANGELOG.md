@@ -6,14 +6,14 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 
 ## v0.18.5 (2026-12-26)
 
-CHECKED_LINE
+Checked before this release was published, on a Samsung Galaxy S9 with test builds shrunk like the released ones, without internet and without a crash. **Nothing of this was tried with a real Jellyfin server.** A made-up film of two minutes was put in the downloads with a test command, with the place 0.18.3 keeps at 40 seconds; playing it was done with taps. After updating from 0.18.3 with the app lock on, the film started at that place. Stopped a little later, and JellyCtrl closed and opened again, it went on from there. Watched to over 90 %, it started at the beginning the next time. The app lock was turned off and on again, with a restart after each. "Save settings to a file" was also done with Android ending JellyCtrl while the file was picked: the file held the settings that had been changed, not the standard ones. With damaged settings, JellyCtrl showed its message and nothing else. **Only read in the code or in automatic tests:** everything that is told to a server, such as the order of the messages, a place that is sent later and what another device watched; when both know a place, the later one in time counts, whichever is further. Also signing out, and saving a settings file while the settings can't be read. **Not tried:** a real fingerprint.
 
 ### Fixed
 - **A download starts where you left it, also without a connection.** It always started at the place it had when it was downloaded, so watching in two sittings meant looking for it again. Now the place where watching on this phone last stopped counts, unless the server knows a newer one. Watched to the end starts at the beginning.
 - A place that is sent once there is a connection again waits its turn between the other playback reports, and one that failed earlier can no longer go over it.
 - A place kept from watching without a connection is no longer sent when you watched further on another device since then.
 - After signing out, no place is kept for that account any more.
-- **A settings file never holds the standard settings in place of yours.** While your settings couldn't be read, "Save settings to a file" wrote the ones that count meanwhile and said it had worked. The same could happen when Android ended JellyCtrl while you picked the file. Now JellyCtrl waits until your settings have been read, and saves nothing and says so when they can't be.
+- **A settings file never holds the standard settings in place of yours.** When Android ended JellyCtrl while you picked the file, "Save settings to a file" could write the standard ones and say it had worked. Now JellyCtrl waits until your settings have been read, and saves nothing and says so when they can't be.
 - **The server remembers the right place.** On a slow connection two messages about how far you were could overtake each other, so the server could keep an older place or go on thinking you were still playing. They now go one after the other, with "stopped" last, for films and music. A place in a download that is kept for later, because the server didn't answer, no longer goes over a newer one either.
 
 ## v0.18.3 (2026-12-25)
