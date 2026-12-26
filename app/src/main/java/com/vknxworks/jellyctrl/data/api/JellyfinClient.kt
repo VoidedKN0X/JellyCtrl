@@ -48,7 +48,8 @@ val PlainJson: Json = Json {
     isLenient = true
 }
 
-class ApiException(val code: Int, message: String) : IOException(message)
+/** [page]: a web page came instead of Jellyfin's answer, for example of a proxy or VPN in between. */
+class ApiException(val code: Int, message: String, val page: Boolean = false) : IOException(message)
 
 /** A change went out, but no answer came: it may have been carried out. */
 class NoAnswerException(message: String) : IOException(message)
@@ -165,10 +166,10 @@ class JellyfinClient(
                     404 -> str(R.string.not_found)
                     else -> text.take(300).ifBlank { "HTTP ${resp.code}" }
                 }
-                throw ApiException(resp.code, msg)
+                throw ApiException(resp.code, msg, page = text.trimStart().startsWith("<"))
             }
             // A page from something in between (a proxy's sign-in) isn't the server's answer, also with "200 OK".
-            if (change && text.trimStart().startsWith("<")) throw ApiException(resp.code, str(R.string.page_answered))
+            if (change && text.trimStart().startsWith("<")) throw ApiException(resp.code, str(R.string.page_answered), page = true)
             text
         }
     }

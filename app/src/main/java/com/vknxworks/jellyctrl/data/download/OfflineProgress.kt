@@ -233,7 +233,8 @@ class OfflineProgressStore(dir: File, private val scope: CoroutineScope, keys: D
                 throw e
             } catch (e: ApiException) {
                 // The item is gone from the server, or this account can't change it: nothing more to do.
-                e.code == 400 || e.code == 403 || e.code == 404
+                // A page of something in between says nothing about the item: it waits for Jellyfin itself.
+                !e.page && (e.code == 400 || e.code == 403 || e.code == 404)
             } catch (e: Exception) {
                 false
             }

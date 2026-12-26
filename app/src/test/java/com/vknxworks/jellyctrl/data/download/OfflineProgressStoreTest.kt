@@ -80,6 +80,17 @@ class OfflineProgressStoreTest {
         assertEquals(listOf(40L, 40L), store.places())
     }
 
+    @Test fun aProxysPageDropsNothing() = runBlocking {
+        val store = open()
+        store.record("a", "film", 40, 100, at = 40)
+        until { store.places().size == 1 }
+        for (code in listOf(400, 401, 403, 404)) assertFalse(store.flush("a") { _, _ -> throw ApiException(code, "", page = true) })
+        delay(100)
+        assertEquals(listOf(40L), store.places())
+        assertTrue(store.flush("a") { _, _ -> throw ApiException(403, "") })
+        until { store.places().isEmpty() }
+    }
+
     @Test fun whatTheSyncSentCountsAsArrived() = runBlocking {
         val store = open()
         val sent = ArrayList<Long>()
