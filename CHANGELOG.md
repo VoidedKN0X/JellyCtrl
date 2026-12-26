@@ -13,12 +13,6 @@ CHECKED_LINE
 - A place that is sent once there is a connection again waits its turn between the other playback reports, and one that failed earlier can no longer go over it.
 - A place kept from watching without a connection is no longer sent when you watched further on another device since then.
 - After signing out, no place is kept for that account any more.
-
-## v0.18.4 (2026-12-26)
-
-CHECKED_LINE
-
-### Fixed
 - **A settings file never holds the standard settings in place of yours.** While your settings couldn't be read, "Save settings to a file" wrote the ones that count meanwhile and said it had worked. The same could happen when Android ended JellyCtrl while you picked the file. Now JellyCtrl waits until your settings have been read, and saves nothing and says so when they can't be.
 - **The server remembers the right place.** On a slow connection two messages about how far you were could overtake each other, so the server could keep an older place or go on thinking you were still playing. They now go one after the other, with "stopped" last, for films and music. A place in a download that is kept for later, because the server didn't answer, no longer goes over a newer one either.
 
