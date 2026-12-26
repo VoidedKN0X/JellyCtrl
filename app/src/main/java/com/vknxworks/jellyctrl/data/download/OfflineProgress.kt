@@ -48,6 +48,8 @@ data class PendingProgress(
     val runtimeTicks: Long? = null,
     /** When it was watched, ms since 1970. */
     val at: Long,
+    /** A song that was heard to its end. That holds, whatever is played later: it has no place that a newer one replaces. */
+    val heard: Boolean = false,
 )
 
 /** What to tell the server for a [PendingProgress]: a resume position, or "watched". */
@@ -168,11 +170,14 @@ class OfflineProgressStore(dir: File, private val scope: CoroutineScope, keys: D
     /** When the newest place the server got in this run was watched, per account and item. */
     private val arrived = ConcurrentHashMap<Pair<String, String>, Long>()
 
-    private fun known(p: PendingProgress) = (arrived[p.accountKey to p.itemId] ?: Long.MIN_VALUE) >= p.at
+    /** When an item was last marked by hand in this run, per account and item. */
+    private val byHand = ConcurrentHashMap<Pair<String, String>, Long>()
+
+    private fun known(p: PendingProgress) = ((if (p.heard) byHand else arrived)[p.accountKey to p.itemId] ?: Long.MIN_VALUE) >= p.at
 
     /** Keeps a place that didn't reach the server, watched at [at]; not when the server has got a newer one meanwhile. */
-    fun record(accountKey: String, itemId: String, positionTicks: Long, runtimeTicks: Long?, at: Long) {
-        val p = PendingProgress(accountKey, itemId, positionTicks, runtimeTicks, at)
+    fun record(accountKey: String, itemId: String, positionTicks: Long, runtimeTicks: Long?, at: Long, heard: Boolean = false) {
+        val p = PendingProgress(accountKey, itemId, positionTicks, runtimeTicks, at, heard)
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             // Signed out meanwhile: nothing is kept for that account any more.
             if (!mayKeep(accountKey)) return@launch
@@ -181,8 +186,12 @@ class OfflineProgressStore(dir: File, private val scope: CoroutineScope, keys: D
         }
     }
 
-    /** The server got a place that was watched at [at]: an older one that still waits here must not go over it. */
-    fun arrived(accountKey: String, itemId: String, at: Long) {
+    /**
+     * The server got a place that was watched at [at], or what was marked [hand]: an older one that still waits here must
+     * not go over it.
+     */
+    fun arrived(accountKey: String, itemId: String, at: Long, hand: Boolean = false) {
+        if (hand) byHand.merge(accountKey to itemId, at, ::maxOf)
         arrived.merge(accountKey to itemId, at, ::maxOf)
         // Only written when there is something to drop; what slips past this is dropped in [flush].
         if (_pending.value.any(::known)) kept.post { list -> list.filterNot(::known) }
@@ -211,8 +220,10 @@ class OfflineProgressStore(dir: File, private val scope: CoroutineScope, keys: D
                     // Looked at when it's its turn: a newer place may have arrived meanwhile.
                     val update = if (known(p)) null else ProgressRules.toUpdate(p)
                     // Watched later on another device: that one holds, and this one is dropped.
-                    if (update != null && !ProgressRules.newerThere(playedAt(p.itemId), p.at)) {
-                        send(p, update)
+                    val there = if (update != null) playedAt(p.itemId) else 0L
+                    if (update != null && (p.heard || !ProgressRules.newerThere(there, p.at))) {
+                        // Played again since: when that was stays as the server has it.
+                        send(if (p.heard && there > p.at) p.copy(at = there) else p, update)
                         arrived(p.accountKey, p.itemId, p.at)
                         onSent(p)
                     }

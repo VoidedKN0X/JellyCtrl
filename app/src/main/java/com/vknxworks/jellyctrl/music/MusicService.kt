@@ -121,7 +121,7 @@ class MusicService : MediaSessionService() {
             val entry = container.downloads.find(itemId)
             if (entry?.status == com.vknxworks.jellyctrl.data.download.DownloadStatus.DONE) {
                 val place = PendingProgress(entry.accountKey, itemId, r.positionTicks, runtimeTicks ?: entry.item.runTimeTicks, at)
-                if (SongPlaces.keep(entry.type, place)) container.offlineProgress.record(place.accountKey, itemId, place.positionTicks, place.runtimeTicks, at)
+                if (SongPlaces.keep(entry.type, place)) container.offlineProgress.record(place.accountKey, itemId, place.positionTicks, place.runtimeTicks, at, heard = entry.type == "Audio")
             }
         }) {
             client.block(r)

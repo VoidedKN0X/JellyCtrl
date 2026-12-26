@@ -4,6 +4,13 @@ What changed in each JellyCtrl release. Every release on the [Releases page](htt
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.18.7 (2026-12-26)
+
+CHECKED_LINE
+
+### Fixed
+- **A downloaded song heard to the end without a connection also counts as played when you play it again** while the connection comes back. Before, the second time could go over the first, and the server never heard of it.
+
 ## v0.18.6 (2026-12-26)
 
 Checked before this release was published, on a Samsung Galaxy S9 with a made-up Jellyfin server on a computer, in test copies shrunk like the released ones that could reach nothing else, and without a crash. **By tapping:** updating from 0.18.5 with the app lock on kept the account, and the lock was turned off and on again with a restart after each. Songs with a connection: skipped, played to their end, on repeat one, stopped halfway, and the last one of the queue; each time the server was told the right song with the right place, before the next one started, and nothing after the last one ended. Without a connection: a downloaded song played to its end was marked as played once the server was back, also after it had been started a second time. "Mark watched" on a downloaded film whose place was still waiting: that place was dropped, and the film started from the beginning. A downloaded film paused here for a minute while it was watched further elsewhere: this phone's older place was not sent. Home and Library without a server, upright and sideways, with ordinary and with the largest text, and pulling down once the server was back. The films and songs were downloaded, and "elsewhere" was played, with test commands. **Only in automatic tests or read in the code:** marking a season or a whole series, audio books, and keeping the place of a download once a minute while there is a connection. **Not tried:** a real Jellyfin server and a real fingerprint.

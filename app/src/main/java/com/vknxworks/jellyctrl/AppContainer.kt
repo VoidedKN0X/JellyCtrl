@@ -119,7 +119,7 @@ class AppContainer(val context: Context) {
             active.client.setPlayed(id, played)
             val at = System.currentTimeMillis()
             // The server has it: what goes wrong here isn't a reason to say that it failed.
-            runCatching { (downloads.marked(active.account.key, id, played, at) + id).forEach { offlineProgress.arrived(active.account.key, it, at) } }
+            runCatching { (downloads.marked(active.account.key, id, played, at) + id).forEach { offlineProgress.arrived(active.account.key, it, at, hand = true) } }
         }
     }
 

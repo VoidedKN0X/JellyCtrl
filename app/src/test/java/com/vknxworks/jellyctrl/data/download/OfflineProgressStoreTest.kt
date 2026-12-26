@@ -170,4 +170,30 @@ class OfflineProgressStoreTest {
         until { again.places().isNotEmpty() }
         assertTrue(again.places().containsAll(listOf(20L, 30L, 50L)) && again.places().size == 3)
     }
+
+    @Test fun aSongHeardToItsEndHoldsWhenItIsPlayedAgain() = runBlocking {
+        val store = open()
+        store.record("a", "song", 100, 100, at = 1_000, heard = true)
+        until { store.places().size == 1 }
+        // The connection is back while it plays again.
+        store.arrived("a", "song", 200_000)
+        delay(50)
+        assertEquals(listOf(100L), store.places())
+        val sent = ArrayList<Pair<Long, Boolean>>()
+        assertTrue(store.flush("a", { 199_000 }) { p, u -> sent += p.at to u.played })
+        // The time of the second time stays on the server.
+        assertEquals(listOf(199_000L to true), sent)
+        assertEquals(emptyList<Long>(), store.places())
+    }
+
+    @Test fun markedByHandGoesOverASongHeardToItsEnd() = runBlocking {
+        val store = open()
+        store.record("a", "song", 100, 100, at = 1_000, heard = true)
+        until { store.places().size == 1 }
+        store.arrived("a", "song", 2_000, hand = true)
+        until { store.places().isEmpty() }
+        // Heard again after that.
+        store.record("a", "song", 100, 100, at = 3_000, heard = true)
+        until { store.places().size == 1 }
+    }
 }
