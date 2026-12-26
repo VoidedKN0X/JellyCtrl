@@ -10,7 +10,7 @@ CHECKED_LINE
 
 ### Fixed
 - **A downloaded song heard to the end without a connection also counts as played when you play it again** while the connection comes back. Before, the second time could go over the first, and the server never heard of it.
-- **A change no longer fails because the server closed an idle connection.** Many servers close a connection after a few seconds without a request. A favourite, a watched mark or the place where you stopped was then sent on it and never arrived, and wasn't tried again, because a change must never be sent twice. Every change now gets a new connection, and still goes out once.
+- **A change no longer fails because the server closed an idle connection.** Many servers close a connection after a few seconds without a request. A favourite, a watched mark or the place where you stopped was then sent on it and never arrived, and wasn't tried again, because a change must never be sent twice. Each of these now gets a new connection, and still goes out once.
 - Known: when you mark such a song as not played on another device before this phone has reached the server, it still becomes played afterwards.
 
 ### Changed
