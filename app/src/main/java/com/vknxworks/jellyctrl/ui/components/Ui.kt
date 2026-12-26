@@ -165,7 +165,7 @@ fun GroupRow(
     titleColor: Color = MaterialTheme.colorScheme.onSurface,
     showChevron: Boolean = false,
     onClick: (() -> Unit)? = null,
-    subtitleMaxLines: Int = 3,
+    subtitleMaxLines: Int = 12,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     Row(
@@ -188,7 +188,7 @@ fun GroupRow(
                 title,
                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
                 color = titleColor,
-                maxLines = 2,
+                maxLines = 12,
                 overflow = TextOverflow.Ellipsis,
             )
             if (!subtitle.isNullOrBlank()) {
