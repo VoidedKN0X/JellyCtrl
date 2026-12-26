@@ -178,7 +178,8 @@ fun HomeScreen() {
         onRefresh = { loader.reload(silent = true) },
         modifier = Modifier.fillMaxSize(),
     ) {
-        LoadContent(loader) { data ->
+        // The profile, with the downloads, the settings and the servers, is also there without the server.
+        LoadContent(loader, withoutServer = { TopActions(Modifier.statusBarsPadding()) }) { data ->
             if (data.views.isEmpty()) {
                 MessageView(
                     Icons.Outlined.VideoLibrary,

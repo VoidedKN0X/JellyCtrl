@@ -220,11 +220,16 @@ fun <T> rememberPagedLoader(key: String, pageSize: Int = 100, fetch: suspend (In
 fun <T> LoadContent(
     loader: Loader<T>,
     modifier: Modifier = Modifier,
+    /** Shown above the message when it couldn't be loaded: what works without the server. */
+    withoutServer: @Composable () -> Unit = {},
     content: @Composable (T) -> Unit,
 ) {
     when (val s = loader.state) {
         is Load.Loading -> LoadingView(modifier)
-        is Load.Err -> ErrorView(s.message, modifier) { loader.reload() }
+        is Load.Err -> Column(modifier.fillMaxSize()) {
+            withoutServer()
+            ErrorView(s.message, Modifier.weight(1f)) { loader.reload() }
+        }
         is Load.Ok -> content(s.value)
     }
 }

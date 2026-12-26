@@ -68,8 +68,26 @@ fun LibrariesScreen() {
     // The download list can't be opened: the row says so instead of "nothing saved"; its page explains.
     val downloadsUnreadable by c.dataUnreadable.collectAsStateWithLifecycle()
 
+    val downloadsRow: @Composable () -> Unit = {
+        GroupRow(
+            stringResource(R.string.downloads),
+            if (downloadsUnreadable) stringResource(R.string.unreadable_downloads_row) else if (ready == 0) stringResource(R.string.nothing_saved_for_offline_yet) else pluralStringResource(R.plurals.ready_to_watch_offline, ready, ready),
+            icon = Icons.Outlined.Download,
+            showChevron = true,
+            onClick = { nav.navigate(DownloadsRoute) },
+        )
+    }
+
     PullToRefreshBox(loader.refreshing, onRefresh = { loader.reload(silent = true) }, modifier = Modifier.fillMaxSize().statusBarsPadding()) {
-        LoadContent(loader) { views ->
+        LoadContent(
+            loader,
+            withoutServer = {
+                Column(Modifier.padding(horizontal = Gutter)) {
+                    TabTitle(stringResource(R.string.library), padded = false)
+                    Group(padded = false) { downloadsRow() }
+                }
+            },
+        ) { views ->
             val grid = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
             com.vknxworks.jellyctrl.ui.nav.ScrollToTopOnReselect(com.vknxworks.jellyctrl.ui.nav.LibrariesRoute, grid)
             LazyVerticalGrid(
@@ -84,13 +102,7 @@ fun LibrariesScreen() {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Group(padded = false) {
                             GroupRow(stringResource(R.string.favourites), icon = Icons.Filled.Favorite, showChevron = true, onClick = { nav.navigate(FavoritesRoute) })
-                            GroupRow(
-                                stringResource(R.string.downloads),
-                                if (downloadsUnreadable) stringResource(R.string.unreadable_downloads_row) else if (ready == 0) stringResource(R.string.nothing_saved_for_offline_yet) else pluralStringResource(R.plurals.ready_to_watch_offline, ready, ready),
-                                icon = Icons.Outlined.Download,
-                                showChevron = true,
-                                onClick = { nav.navigate(DownloadsRoute) },
-                            )
+                            downloadsRow()
                     }
                 }
                 if (views.isEmpty()) {
