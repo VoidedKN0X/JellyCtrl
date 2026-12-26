@@ -12,6 +12,7 @@ CHECKED_LINE
 - **A downloaded song heard to the end without a connection also counts as played when you play it again** while the connection comes back. Before, the second time could go over the first, and the server never heard of it.
 - **A change no longer fails because the server closed an idle connection.** Many servers close a connection after a few seconds without a request. A favourite, a watched mark or the place where you stopped was then sent on it and never arrived, and wasn't tried again, because a change must never be sent twice. Each of these now gets a new connection, and still goes out once.
 - Known: when you mark such a song as not played on another device before this phone has reached the server, it still becomes played afterwards.
+- When the phone's secure storage doesn't answer for a moment while you turn the lock off, the lock stays on. Before, a sign-in could be left behind that could never be opened again. This was found by reading the code, never seen.
 - Turning the lock off is refused when the app locks at that same moment.
 - Back and Cancel no longer leave a PIN page while your PIN is being checked or saved. The page says "Saving…" meanwhile.
 - The PIN keys no longer move when a longer message comes or goes.
