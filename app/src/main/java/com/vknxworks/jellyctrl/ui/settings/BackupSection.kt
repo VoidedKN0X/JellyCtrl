@@ -60,7 +60,7 @@ fun BackupGroup() {
             val ok = try {
                 val text = SettingsBackupFile.write(BuildConfig.VERSION_NAME, OffsetDateTime.now().toString(), SettingsBackup.valuesOf(own))
                 withContext(Dispatchers.IO) {
-                    context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray()) } ?: throw IOException("no stream")
+                    com.vknxworks.jellyctrl.data.ChosenFile.write(context.contentResolver, uri) { it.write(text.toByteArray()) }
                 }
                 true
             } catch (e: CancellationException) {
