@@ -944,6 +944,7 @@
     <string name="signin_shut_other">%1$s openen</string>
     <string name="storage_no_save">Niet bewaard: de beveiligde opslag antwoordt niet. Probeer zo opnieuw.</string>
     <string name="no_answer_check_first">Niet zeker of het gebeurd is: geen antwoord. Kijk dat eerst na.</string>
+    <string name="server_left_out">De server liet een deel van zijn antwoord weg, dus er is niets gewijzigd. Probeer het opnieuw.</string>
     <string name="not_saved_on_phone">De telefoon kon dit niet opslaan. Kijk of de opslag vol is.</string>
     <string name="page_answered">Er antwoordde een webpagina in plaats van Jellyfin, dus dit is waarschijnlijk niet gebeurd.</string>
     <string name="settings_unreadable">Je instellingen kunnen niet gelezen worden</string>

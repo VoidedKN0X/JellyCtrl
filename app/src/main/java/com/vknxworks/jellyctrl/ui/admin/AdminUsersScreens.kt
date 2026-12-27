@@ -55,8 +55,9 @@ import com.vknxworks.jellyctrl.data.api.allUsers
 import com.vknxworks.jellyctrl.data.api.createUser
 import com.vknxworks.jellyctrl.data.api.deleteUser
 import com.vknxworks.jellyctrl.data.api.str
-import com.vknxworks.jellyctrl.data.api.updateUser
-import com.vknxworks.jellyctrl.data.api.updateUserPolicy
+import com.vknxworks.jellyctrl.data.api.changedOnto
+import com.vknxworks.jellyctrl.data.api.policy
+import com.vknxworks.jellyctrl.data.api.saveUser
 import com.vknxworks.jellyctrl.data.api.userRaw
 import com.vknxworks.jellyctrl.data.api.virtualFolders
 import com.vknxworks.jellyctrl.ui.components.ArtImage
@@ -167,20 +168,27 @@ fun AdminUserScreen(id: String) {
     val client = c.api
     val loader = rememberLoader("admin-user-$id") {
         coroutineScope {
-            val user = async { client.userRaw(id) }
+            // Without the rights there is nothing to show here: an empty page would be saved as "no rights".
+            val user = async { client.userRaw(id).also { it.policy() } }
             val libs = async { runCatching { client.virtualFolders() }.getOrDefault(emptyList()) }
             user.await() to libs.await()
         }
     }
+    // What the rights and the name were when the changes began; only the difference is saved.
+    var policyBefore by remember { mutableStateOf<JsonObject?>(null) }
+    var nameBefore by remember { mutableStateOf<String?>(null) }
     var policy by remember { mutableStateOf<JsonObject?>(null) }
     var name by remember { mutableStateOf<String?>(null) }
+    var saving by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var newPassword by remember { mutableStateOf<String?>(null) }
 
     AdminScaffold(name ?: stringResource(R.string.user), actions) {
         LoadContent(loader) { (user, libs) ->
-            val p = policy ?: (user["Policy"] as? JsonObject)?.also { policy = it } ?: JsonObject(emptyMap())
-            val currentName = name ?: user.str("Name").orEmpty().also { name = it }
+            val before = policyBefore ?: user.policy().also { policyBefore = it }
+            val p = policy ?: before
+            val wasName = nameBefore ?: user.str("Name").orEmpty().also { nameBefore = it }
+            val currentName = name ?: wasName.also { name = it }
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
                 SectionTitle(stringResource(R.string.profile))
                 CtrlTextField(
@@ -190,11 +198,18 @@ fun AdminUserScreen(id: String) {
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 )
                 Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = {
-                        val updatedUser = JsonObject(user.toMutableMap().apply { put("Name", JsonPrimitive(currentName)) })
-                        actions.run(str(R.string.saved), after = { loader.reload(silent = true) }) {
-                            if (currentName != user.str("Name")) client.updateUser(id, updatedUser)
-                            client.updateUserPolicy(id, p)
+                    Button(enabled = !saving, onClick = {
+                        saving = true
+                        actions.run(str(R.string.saved)) {
+                            try {
+                                val saved = client.saveUser(id, currentName.takeIf { it != wasName }, before, p)
+                                // What was changed while Jellyfin answered stays, on top of what it has now.
+                                policy = policy?.let { changedOnto(p, it, saved) }
+                                policyBefore = saved
+                                nameBefore = currentName
+                            } finally {
+                                saving = false
+                            }
                         }
                     }) { Text(stringResource(R.string.save_changes)) }
                     OutlinedButton(onClick = { newPassword = "" }) { Text(stringResource(R.string.set_password)) }

@@ -68,21 +68,20 @@ import com.vknxworks.jellyctrl.data.api.disablePlugin
 import com.vknxworks.jellyctrl.data.api.enablePlugin
 import com.vknxworks.jellyctrl.data.api.installPackage
 import com.vknxworks.jellyctrl.data.api.itemRaw
-import com.vknxworks.jellyctrl.data.api.namedConfig
 import com.vknxworks.jellyctrl.data.api.packages
 import com.vknxworks.jellyctrl.data.api.plugins
 import com.vknxworks.jellyctrl.data.api.revokeApiKey
-import com.vknxworks.jellyctrl.data.api.saveNamedConfig
-import com.vknxworks.jellyctrl.data.api.saveServerConfig
 import com.vknxworks.jellyctrl.data.api.scheduledTasks
-import com.vknxworks.jellyctrl.data.api.serverConfig
 import com.vknxworks.jellyctrl.data.api.serverLog
 import com.vknxworks.jellyctrl.data.api.serverLogs
 import com.vknxworks.jellyctrl.data.api.startTask
 import com.vknxworks.jellyctrl.data.api.stopTask
 import com.vknxworks.jellyctrl.data.api.str
 import com.vknxworks.jellyctrl.data.api.uninstallPlugin
-import com.vknxworks.jellyctrl.data.api.updateItem
+import com.vknxworks.jellyctrl.data.api.changedOnto
+import com.vknxworks.jellyctrl.data.api.config
+import com.vknxworks.jellyctrl.data.api.saveConfig
+import com.vknxworks.jellyctrl.data.api.saveItem
 import com.vknxworks.jellyctrl.data.api.withValues
 import com.vknxworks.jellyctrl.ui.components.LoadContent
 import com.vknxworks.jellyctrl.ui.components.MessageView
@@ -522,16 +521,26 @@ fun AdminConfigScreen(section: String, title: String) {
     val c = LocalContext.current.container
     val actions = rememberAdminActions()
     val client = c.api
-    val loader = rememberLoader("admin-config-$section") { if (section.isEmpty()) client.serverConfig() else client.namedConfig(section) }
+    val loader = rememberLoader("admin-config-$section") { client.config(section) }
     var edited by remember { mutableStateOf<JsonObject?>(null) }
+    var saving by remember { mutableStateOf(false) }
 
     AdminScaffold(
         title, actions,
         topActions = {
-            IconButton(enabled = edited != null, onClick = {
+            IconButton(enabled = edited != null && !saving, onClick = {
                 val cfg = edited ?: return@IconButton
-                actions.run(str(R.string.saved), after = { edited = null; loader.reload(silent = true) }) {
-                    if (section.isEmpty()) client.saveServerConfig(cfg) else client.saveNamedConfig(section, cfg)
+                val before = loader.value ?: return@IconButton
+                saving = true
+                actions.run(str(R.string.saved)) {
+                    try {
+                        val now = client.saveConfig(section, before, cfg)
+                        // What was changed while Jellyfin answered stays, on top of what it has now.
+                        edited = edited?.takeIf { it != cfg }?.let { changedOnto(cfg, it, now) }
+                        loader.set(now)
+                    } finally {
+                        saving = false
+                    }
                 }
             }) { Icon(Icons.Outlined.Save, stringResource(R.string.save)) }
         },
@@ -570,7 +579,7 @@ fun EditMetadataScreen(id: String) {
                 "Name", "OriginalTitle", "SortName", "Overview", "ProductionYear", "PremiereDate", "OfficialRating",
                 "CommunityRating", "CriticRating", "Genres", "Tags", "Studios",
             )
-            val current = fields ?: keys.associateWith { k ->
+            val shown = remember(raw) { keys.associateWith { k ->
                 when (val v = raw[k]) {
                     is JsonArray -> v.joinToString(", ") { e ->
                         (e as? JsonObject)?.str("Name") ?: (e as? JsonPrimitive)?.content.orEmpty()
@@ -578,7 +587,8 @@ fun EditMetadataScreen(id: String) {
                     is JsonPrimitive -> if (v.isString || v.content != "null") v.content else ""
                     else -> ""
                 }
-            }.also { fields = it }
+            } }
+            val current = fields ?: shown
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 keys.forEach { k ->
                     CtrlTextField(
@@ -592,7 +602,7 @@ fun EditMetadataScreen(id: String) {
                 }
                 HorizontalDivider()
                 Button(onClick = {
-                    val f = fields ?: return@Button
+                    val f = current
                     fun list(k: String) = f[k].orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }
                     val changes = mutableMapOf<String, Any?>(
                         "Name" to f["Name"], "OriginalTitle" to f["OriginalTitle"]?.ifBlank { null }, "SortName" to f["SortName"]?.ifBlank { null },
@@ -602,8 +612,9 @@ fun EditMetadataScreen(id: String) {
                         "Genres" to list("Genres"), "Tags" to list("Tags"),
                         "Studios" to JsonArray(list("Studios").map { s -> JsonObject(mapOf("Name" to JsonPrimitive(s))) }),
                     )
-                    val updated = raw.withValues(changes)
-                    actions.run(str(R.string.saved), after = { nav.close(com.vknxworks.jellyctrl.ui.nav.EditMetadataRoute::class) }) { client.updateItem(id, updated) }
+                    // Only the fields that were changed here: the others may not come back from the text as they were.
+                    val updated = raw.withValues(changes.filterKeys { f[it] != shown[it] })
+                    actions.run(str(R.string.saved), after = { nav.close(com.vknxworks.jellyctrl.ui.nav.EditMetadataRoute::class) }) { client.saveItem(id, raw, updated) }
                 }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.save)) }
             }
         }

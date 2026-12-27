@@ -931,6 +931,7 @@
     <string name="signin_shut_other">Stattdessen %1$s öffnen</string>
     <string name="storage_no_save">Nicht gespeichert: sicherer Speicher antwortet nicht. Später nochmal.</string>
     <string name="no_answer_check_first">Unklar, ob es ausgeführt wurde: keine Antwort. Erst nachsehen.</string>
+    <string name="server_left_out">Der Server hat einen Teil seiner Antwort weggelassen, deshalb wurde nichts geändert. Versuche es noch einmal.</string>
     <string name="not_saved_on_phone">Das Handy konnte dies nicht speichern. Prüfe, ob der Speicher voll ist.</string>
     <string name="page_answered">Statt Jellyfin hat eine Webseite geantwortet, das wurde also vermutlich nicht ausgeführt.</string>
     <string name="settings_unreadable">Deine Einstellungen können nicht gelesen werden</string>

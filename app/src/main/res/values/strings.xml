@@ -944,6 +944,7 @@
     <string name="signin_shut_other">Open %1$s instead</string>
     <string name="storage_no_save">Not saved: the phone\'s secure storage didn\'t answer. Try again soon.</string>
     <string name="no_answer_check_first">Not known if it was done: no answer. Check before you repeat it.</string>
+    <string name="server_left_out">The server left out part of its answer, so nothing was changed. Try again.</string>
     <string name="not_saved_on_phone">The phone couldn\'t save this. Check whether its storage is full.</string>
     <string name="page_answered">A web page answered instead of Jellyfin, so this was probably not done.</string>
     <string name="settings_unreadable">Your settings can\'t be read</string>

@@ -931,6 +931,7 @@
     <string name="signin_shut_other">Ouvrir %1$s à la place</string>
     <string name="storage_no_save">Non enregistré : le stockage sécurisé ne répond pas. Réessayez.</string>
     <string name="no_answer_check_first">On ignore si c\'est fait : pas de réponse. Vérifiez d\'abord.</string>
+    <string name="server_left_out">Le serveur a omis une partie de sa réponse, rien n\'a donc été modifié. Réessayez.</string>
     <string name="not_saved_on_phone">Le téléphone n\'a pas pu enregistrer ceci. Vérifiez si son stockage est plein.</string>
     <string name="page_answered">Une page web a répondu à la place de Jellyfin : cela n\'a probablement pas été fait.</string>
     <string name="settings_unreadable">Vos réglages ne peuvent pas être lus</string>

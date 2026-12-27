@@ -9,6 +9,7 @@ import com.vknxworks.jellyctrl.ui.components.rememberNotificationAccess
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.material.icons.outlined.NotificationsOff
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Fingerprint
 import androidx.compose.material.icons.outlined.Home
@@ -43,7 +44,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vknxworks.jellyctrl.container
 import com.vknxworks.jellyctrl.data.api.currentUserRaw
 import com.vknxworks.jellyctrl.data.api.str
-import com.vknxworks.jellyctrl.data.api.updateUserConfiguration
+import com.vknxworks.jellyctrl.data.api.changeUserConfiguration
+import com.vknxworks.jellyctrl.data.api.configuration
 import com.vknxworks.jellyctrl.data.api.withValues
 import com.vknxworks.jellyctrl.data.settings.AppSettings
 import com.vknxworks.jellyctrl.data.settings.PlayerEngineChoice
@@ -97,14 +99,13 @@ fun SettingsScreen() {
     fun update(t: (AppSettings) -> AppSettings) { c.change { c.settings.update(t) } }
 
     // Language and subtitle preferences live on the server, in the user's configuration.
-    val userCfg = rememberLoader("user-config") { c.api.currentUserRaw()["Configuration"] as? JsonObject ?: JsonObject(emptyMap()) }
+    val userCfg = rememberLoader("user-config") { c.api.currentUserRaw().configuration() }
     fun saveCfg(changes: Map<String, Any?>) {
         val cfg = userCfg.value ?: return
-        val updated = cfg.withValues(changes)
-        userCfg.set(updated)
+        userCfg.set(cfg.withValues(changes))
         scope.launch {
-            runCatching { c.api.updateUserConfiguration(updated) }
-                .onFailure { Toast.makeText(context, it.friendlyMessage(), Toast.LENGTH_SHORT).show(); userCfg.reload(silent = true) }
+            runCatching { c.api.changeUserConfiguration(changes) }
+                .onFailure { Toast.makeText(context, it.friendlyMessage(), Toast.LENGTH_LONG).show(); userCfg.reload(silent = true) }
         }
     }
     fun JsonObject.flag(key: String, default: Boolean) = (this[key] as? JsonPrimitive)?.booleanOrNull ?: default
@@ -211,6 +212,11 @@ fun SettingsScreen() {
                     GroupSwitch(stringResource(R.string.remember_audio_choices), checked = cfg.flag("RememberAudioSelections", true)) { v -> saveCfg(mapOf("RememberAudioSelections" to v)) }
                     GroupSwitch(stringResource(R.string.remember_subtitle_choices), checked = cfg.flag("RememberSubtitleSelections", true)) { v -> saveCfg(mapOf("RememberSubtitleSelections" to v)) }
                     GroupSwitch(stringResource(R.string.hide_watched_in_new), checked = cfg.flag("HidePlayedInLatest", true)) { v -> saveCfg(mapOf("HidePlayedInLatest" to v)) }
+                }
+            }
+            (userCfg.state as? com.vknxworks.jellyctrl.ui.components.Load.Err)?.let { failed ->
+                Group(stringResource(R.string.audio_and_subtitles)) {
+                    GroupRow(failed.message, stringResource(R.string.retry), Icons.Outlined.Refresh, onClick = { userCfg.reload() })
                 }
             }
 

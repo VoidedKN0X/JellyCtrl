@@ -4,6 +4,15 @@ What changed in each JellyCtrl release. Every release on the [Releases page](htt
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.18.8 (2026-12-27)
+
+CHECKED_LINE
+
+### Fixed
+- **Saving a user, a title's details or the server's settings only changes what you changed.** Before, everything was sent as it was when you opened the page, so changes made elsewhere since then were undone. JellyCtrl reads it again right before it saves; when it can't, nothing is saved and your changes stay on the page. The same for your own language and subtitle settings.
+- **When Jellyfin leaves a user's rights out of its answer, they are no longer saved as "no rights".** Nothing is written then, and the reason is shown. Found by reading the code.
+- Saving a title's details leaves fields you didn't touch alone. A genre, tag or studio with a comma in its name was split in two.
+
 ## v0.18.7 (2026-12-27)
 
 Checked before this release was published, on a Samsung Galaxy S9 with a made-up Jellyfin server on a computer, in test copies shrunk like the released ones that could reach nothing else, and without a crash. **By tapping:** updating from 0.18.6 with the app lock on, where the PIN and the sign-in stayed; "Repeat one" with the same song, Next, another song of the same album and another album, which ended it and played on to its second song, and "Repeat all", which stayed on with another album; the lock turned off and on again with a restart after each; Cancel and Back while the PIN was being saved; the PIN page with the phone on its side, in Dutch and German with large text; and, with a server that closes a connection after one second without a request, a favourite, a watched mark and a song's start, progress and stop, which all arrived (with 0.18.6 none of four favourites did). **Started by a test command, then watched in the app and at the server:** a downloaded song heard to its end without a server and played again while the server came back, which stayed played; a film stopped halfway without a server while a proxy answered with its own page, where 0.18.6 forgot the place and 0.18.7 kept it and sent it to Jellyfin afterwards. **With JellyCtrl ended by Android while the file page was open:** the settings were saved whole, also over an earlier, longer file; and when they couldn't be read, no new file was left and an earlier one stayed as it was. **Looks:** the pages in the light theme and with large and the largest text, and the first page in Dutch, German and French. Turning on the fingerprint asked for the PIN first and stayed off after a wrong PIN and Back, with a stand-in for the finger. **Not tried:** a real Jellyfin server, SyncPlay, casting, and a real finger.
