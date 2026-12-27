@@ -11,6 +11,7 @@ CHECKED_LINE
 ### Fixed
 - **Saving a user, a title's details or the server's settings only changes what you changed.** Before, everything was sent as it was when you opened the page, so changes made elsewhere since then were undone. JellyCtrl reads it again right before it saves; when it can't, nothing is saved and your changes stay on the page. The same for your own language and subtitle settings.
 - **When Jellyfin leaves a user's rights out of its answer, they are no longer saved as "no rights".** Nothing is written then, and the reason is shown. Found by reading the code.
+- With the keyboard open, a message on a page of the server's settings is shown above it. It was hidden behind the keyboard.
 - Saving a title's details leaves fields you didn't touch alone. A genre, tag or studio with a comma in its name was split in two.
 
 ## v0.18.7 (2026-12-27)

@@ -5,6 +5,7 @@ import androidx.compose.ui.autofill.ContentDataType
 
 import com.vknxworks.jellyctrl.ui.theme.pulseBackground
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -102,7 +103,7 @@ fun AdminScaffold(
             ScreenTopBar(title, actions = topActions)
         },
         containerColor = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground,
-        snackbarHost = { SnackbarHost(actions.snackbar) },
+        snackbarHost = { SnackbarHost(actions.snackbar, Modifier.imePadding()) },
         floatingActionButton = floating,
     ) { padding ->
         if (onRefresh != null) {
