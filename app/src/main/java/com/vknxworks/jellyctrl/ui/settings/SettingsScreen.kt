@@ -136,6 +136,8 @@ fun SettingsScreen() {
                         Icons.Outlined.NotificationsOff,
                         iconTint = MaterialTheme.colorScheme.error,
                         onClick = { notifications.request() },
+                        // Beside the button there is little width: with the largest text this needs more lines than a row has.
+                        subtitleMaxLines = Int.MAX_VALUE,
                         trailing = { TextButton(onClick = { notifications.request() }) { Text(stringResource(R.string.allow)) } },
                     )
                 }
