@@ -22,7 +22,7 @@ CHECKED_LINE
 - "Not known if it was done" now comes first in the message after a change without an answer, so that it isn't cut off.
 - Two more messages say first what happened: when something couldn't be saved, and when a title in SyncPlay wasn't started.
 - After a wrong PIN, some of the keys you had pressed lost their background.
-- When your settings can't be read, saving them to a file says so and leaves no empty file behind.
+- When your settings can't be read, saving them to a file leaves no empty file behind, also when Android closed the app while you chose the file.
 - With large text, long texts in the settings are no longer cut off with dots.
 
 ### Changed

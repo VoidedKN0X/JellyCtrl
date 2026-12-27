@@ -1,6 +1,7 @@
 package com.vknxworks.jellyctrl
 
 import android.Manifest
+import kotlinx.coroutines.launch
 import android.content.Intent
 import android.os.Bundle
 import com.vknxworks.jellyctrl.ui.lock.WindowPrivacy
@@ -43,11 +44,13 @@ private fun signalBars(dark: Boolean): SystemBarStyle =
     else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
 
 class MainActivity : ComponentActivity() {
+    private val newFile = com.vknxworks.jellyctrl.data.NewFileAsked()
 
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        newFile.restore(savedInstanceState)
         val startDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         enableEdgeToEdge(statusBarStyle = signalBars(startDark), navigationBarStyle = signalBars(startDark))
         // Recents shows a blank card until the settings are read (then "Hide in recent apps" decides).
@@ -132,6 +135,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onSaveInstanceState(outState: android.os.Bundle) {
         super.onSaveInstanceState(outState)
+        newFile.save(outState)
         outState.putStringArrayList("handled_intents", ArrayList(handledIntents))
     }
 
@@ -149,6 +153,24 @@ class MainActivity : ComponentActivity() {
             NotificationPermission.markAsked(this)
             AppLock.expectReturn()
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
+        newFile.opened(intent)
+        @Suppress("DEPRECATION")
+        super.startActivityForResult(intent, requestCode, options)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        val uri = newFile.result(data) ?: return
+        val app = applicationContext
+        container.appScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            if (container.settings.saved() == null) com.vknxworks.jellyctrl.data.ChosenFile.deleteIfEmpty(app.contentResolver, uri)
         }
     }
 }
