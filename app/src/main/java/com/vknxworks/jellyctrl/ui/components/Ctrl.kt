@@ -1,4 +1,5 @@
 package com.vknxworks.jellyctrl.ui.components
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.runtime.setValue
@@ -597,7 +598,8 @@ fun CtrlAlertDialog(
                         }
                     }
                 }
-                Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                // Under each other when they don't fit beside each other, so that no word is broken.
+                FlowRow(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), itemVerticalAlignment = Alignment.CenterVertically) {
                     dismissButton?.invoke()
                     confirmButton()
                 }

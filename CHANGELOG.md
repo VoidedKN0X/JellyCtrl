@@ -4,7 +4,7 @@ What changed in each JellyCtrl release. Every release on the [Releases page](htt
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
-## v0.18.8 (2026-12-27)
+## v0.18.8 (2026-12-28)
 
 CHECKED_LINE
 
@@ -13,7 +13,7 @@ CHECKED_LINE
 - **When Jellyfin leaves a user's rights out of its answer, they are no longer saved as "no rights".** Nothing is written then, and the reason is shown. Found by reading the code.
 - With the keyboard open, a message on a page of the server's settings is shown above it. It was hidden behind the keyboard.
 - Saving a title's details leaves fields you didn't touch alone. A genre, tag or studio with a comma in its name was split in two.
-- With large text and the phone on its side, the words of a question can be scrolled. Before, their end was cut off.
+- With large text and the phone on its side, the words of a question can be scrolled. Before, their end was cut off. Its buttons stand under each other when they don't fit beside each other; before, their words were broken.
 
 ## v0.18.7 (2026-12-27)
 
