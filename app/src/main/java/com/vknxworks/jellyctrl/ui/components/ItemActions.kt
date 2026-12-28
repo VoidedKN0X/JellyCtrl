@@ -1,5 +1,6 @@
 package com.vknxworks.jellyctrl.ui.components
 
+import androidx.compose.foundation.layout.heightIn
 import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -274,7 +275,7 @@ fun AddToPlaylistDialog(item: BaseItemDto, onDismiss: () -> Unit) {
                     label = { Text(stringResource(R.string.new_playlist_name)) },
                     singleLine = true,
                 )
-                LoadContent(playlists, Modifier.padding(top = 8.dp)) { list ->
+                LoadContent(playlists, Modifier.padding(top = 8.dp).heightIn(max = 360.dp)) { list ->
                     LazyColumn(Modifier.padding(top = 8.dp)) {
                         items(list, key = { it.id }) { pl ->
                             CtrlListItem(

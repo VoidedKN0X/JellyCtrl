@@ -550,14 +550,6 @@ fun CtrlTextField(
 
 // ---------- Dialogs, sheets and list rows ----------
 
-/** A title takes at most a quarter of the window, and scrolls beyond that: with the largest text and the phone on its side it left no room for the text below. */
-@Composable
-private fun titleWithRoom(title: @Composable () -> Unit, hasText: Boolean): @Composable () -> Unit {
-    if (!hasText) return title
-    val most = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height / 4).toDp() }
-    return { Box(Modifier.heightIn(max = most).verticalScroll(rememberScrollState())) { title() } }
-}
-
 /** Alert dialog in the Signal style: surface fill, 26dp corners, 1dp border. Same slots as Material's AlertDialog. */
 @Composable
 fun CtrlAlertDialog(
@@ -569,11 +561,11 @@ fun CtrlAlertDialog(
     title: @Composable (() -> Unit)? = null,
     text: @Composable (() -> Unit)? = null,
     properties: DialogProperties = DialogProperties(),
-    // The text scrolls when large letters or a phone on its side leave too little room, on a low screen together
-    // with the title. Not for a text with its own scrolling.
+    // The text scrolls when large letters leave too little room. Not for a text with its own scrolling. On a low
+    // screen (a phone on its side) every text scrolls, together with the title.
     scrolls: Boolean = false,
 ) {
-    val low = scrolls && text != null && with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } < 480.dp
+    val low = text != null && with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } < 480.dp
     BasicAlertDialog(onDismissRequest = onDismissRequest, modifier = modifier, properties = properties) {
         Surface(
             shape = CtrlShapes.Dialog,
@@ -589,20 +581,23 @@ fun CtrlAlertDialog(
                 }
                 if (title != null && !low) {
                     Box(Modifier.align(if (icon == null) Alignment.Start else Alignment.CenterHorizontally).padding(bottom = 14.dp)) {
-                        ProvideTextStyle(MaterialTheme.typography.headlineSmall) { titleWithRoom(title, text != null && !scrolls)() }
+                        ProvideTextStyle(MaterialTheme.typography.headlineSmall) { title() }
                     }
                 }
                 if (text != null) {
                     Column(
                         Modifier.weight(1f, fill = false).align(Alignment.Start).padding(bottom = 22.dp)
-                            .then(if (scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier),
+                            .then(if (scrolls || low) Modifier.verticalScroll(rememberScrollState()) else Modifier),
                     ) {
                         if (low && title != null) {
                             ProvideTextStyle(MaterialTheme.typography.headlineSmall) { title() }
                             Spacer(Modifier.height(12.dp))
                         }
                         CompositionLocalProvider(LocalContentColor provides CtrlColors.Muted) {
-                            ProvideTextStyle(MaterialTheme.typography.bodyMedium) { text() }
+                            ProvideTextStyle(MaterialTheme.typography.bodyMedium) {
+                                // A list or a text that scrolls by itself needs a limit inside the scrolling one.
+                                if (low) Column(Modifier.heightIn(max = 4000.dp)) { text() } else text()
+                            }
                         }
                     }
                 }
