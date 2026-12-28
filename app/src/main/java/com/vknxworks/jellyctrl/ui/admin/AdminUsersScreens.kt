@@ -142,6 +142,7 @@ fun AdminUsersScreen() {
         CtrlAlertDialog(
             onDismissRequest = { creating = false },
             title = { Text(stringResource(R.string.new_user)) },
+            scrolls = true,
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     CtrlTextField(name, { name = it }, label = { Text(stringResource(R.string.name)) }, singleLine = true)
@@ -262,6 +263,7 @@ fun AdminUserScreen(id: String) {
         CtrlAlertDialog(
             onDismissRequest = { newPassword = null },
             title = { Text(stringResource(R.string.set_password)) },
+            scrolls = true,
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     CtrlTextField(pw, { newPassword = it }, label = { Text(stringResource(R.string.new_password_blank_removes_it)) }, singleLine = true,
@@ -292,6 +294,7 @@ fun AdminUserScreen(id: String) {
         CtrlAlertDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text(name?.let { stringResource(R.string.delete_x_q, it) } ?: stringResource(R.string.delete_user_q)) },
+            scrolls = true,
             text = { Text(stringResource(R.string.their_watch_history_favorites_and_settings)) },
             confirmButton = {
                 TextButton(onClick = {

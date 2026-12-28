@@ -159,6 +159,7 @@ fun DownloadsScreen() {
         CtrlAlertDialog(
             onDismissRequest = { confirmDelete = null },
             title = { Text(if (e.status == DownloadStatus.DONE) stringResource(R.string.delete_download) else stringResource(R.string.cancel_download)) },
+            scrolls = true,
             text = { Text(e.name) },
             confirmButton = { TextButton(onClick = { c.downloads.cancel(e.itemId); confirmDelete = null }) { Text(stringResource(R.string.delete)) } },
             dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text(stringResource(R.string.keep)) } },

@@ -888,6 +888,7 @@ private fun MoreSheet(
         CtrlAlertDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text(stringResource(R.string.delete_x, item.name.orEmpty())) },
+            scrolls = true,
             text = { Text(stringResource(R.string.this_removes_the_files_from_the)) },
             confirmButton = {
                 TextButton(onClick = {

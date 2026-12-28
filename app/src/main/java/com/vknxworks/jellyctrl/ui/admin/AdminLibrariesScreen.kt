@@ -207,6 +207,7 @@ fun AdminLibrariesScreen() {
         CtrlAlertDialog(
             onDismissRequest = { removingPath = null },
             title = { Text(stringResource(R.string.remove_folder_2)) },
+            scrolls = true,
             text = { Text(stringResource(R.string.x_will_no_longer_be_part, path, libName)) },
             confirmButton = {
                 TextButton(onClick = {
@@ -222,6 +223,7 @@ fun AdminLibrariesScreen() {
         CtrlAlertDialog(
             onDismissRequest = { removing = null },
             title = { Text(stringResource(R.string.remove_x, lib.name.orEmpty())) },
+            scrolls = true,
             text = { Text(stringResource(R.string.the_library_is_removed_from_jellyfin)) },
             confirmButton = {
                 TextButton(onClick = {
@@ -254,6 +256,7 @@ private fun AddLibraryDialog(client: JellyfinClient, onDismiss: () -> Unit, onCr
     CtrlAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.add_library)) },
+        scrolls = true,
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box {

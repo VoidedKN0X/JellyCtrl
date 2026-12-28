@@ -294,6 +294,7 @@ private fun ChangePasswordDialog(onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(securePolicy = androidx.compose.ui.window.SecureFlagPolicy.SecureOn),
         title = { Text(stringResource(R.string.change_password)) },
+        scrolls = true,
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 CtrlTextField(current, { current = it }, label = { Text(stringResource(R.string.current_password)) }, singleLine = true,
@@ -371,6 +372,7 @@ fun AccountsScreen() {
         CtrlAlertDialog(
             onDismissRequest = { signOut = null },
             title = { Text(stringResource(R.string.sign_out_x, acc?.userName.orEmpty())) },
+            scrolls = true,
             text = { Text(stringResource(R.string.this_signs_the_account_out_on)) },
             confirmButton = { TextButton(onClick = { signOut = null; c.change { c.sessions.signOut(key); c.offlineProgress.forget(key) } }) { Text(stringResource(R.string.sign_out)) } },
             dismissButton = { TextButton(onClick = { signOut = null }) { Text(stringResource(R.string.cancel)) } },
@@ -447,6 +449,7 @@ fun QuickConnectApproveScreen() {
         CtrlAlertDialog(
             onDismissRequest = { confirming = false },
             title = { Text(account?.userName?.let { stringResource(R.string.quick_connect_title_x, it) } ?: stringResource(R.string.quick_connect_title)) },
+            scrolls = true,
             text = {
                 Text(
                     if (account?.isAdmin == true) stringResource(R.string.quick_connect_body_admin, code)

@@ -188,6 +188,7 @@ internal fun UnreadableData(modifier: Modifier = Modifier) {
         CtrlAlertDialog(
             onDismissRequest = { confirm = false },
             title = { Text(stringResource(R.string.unreadable_start_empty_title)) },
+            scrolls = true,
             text = { Text(stringResource(R.string.unreadable_start_empty_body)) },
             confirmButton = {
                 TextButton(onClick = {

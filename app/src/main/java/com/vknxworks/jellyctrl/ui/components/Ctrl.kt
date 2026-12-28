@@ -12,6 +12,8 @@ import androidx.compose.ui.draw.shadow
 import com.vknxworks.jellyctrl.ui.theme.PulseColors
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -556,6 +558,8 @@ fun CtrlAlertDialog(
     title: @Composable (() -> Unit)? = null,
     text: @Composable (() -> Unit)? = null,
     properties: DialogProperties = DialogProperties(),
+    // The text scrolls when large letters or a phone on its side leave too little room. Not for a text with its own scrolling.
+    scrolls: Boolean = false,
 ) {
     BasicAlertDialog(onDismissRequest = onDismissRequest, modifier = modifier, properties = properties) {
         Surface(
@@ -576,7 +580,10 @@ fun CtrlAlertDialog(
                     }
                 }
                 if (text != null) {
-                    Box(Modifier.weight(1f, fill = false).align(Alignment.Start).padding(bottom = 22.dp)) {
+                    Box(
+                        Modifier.weight(1f, fill = false).align(Alignment.Start).padding(bottom = 22.dp)
+                            .then(if (scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier),
+                    ) {
                         CompositionLocalProvider(LocalContentColor provides CtrlColors.Muted) {
                             ProvideTextStyle(MaterialTheme.typography.bodyMedium) { text() }
                         }

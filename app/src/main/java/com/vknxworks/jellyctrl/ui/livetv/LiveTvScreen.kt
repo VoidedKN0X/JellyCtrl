@@ -219,6 +219,7 @@ private fun Guide() {
         CtrlAlertDialog(
             onDismissRequest = { recordTarget = null },
             title = { Text(p.name.orEmpty()) },
+            scrolls = true,
             text = {
                 Column {
                     Text("${formatDateTime(p.startDate) ?: ""} – ${formatTime(p.endDate) ?: ""}")

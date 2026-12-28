@@ -211,6 +211,7 @@ fun AdminPluginsScreen() {
         CtrlAlertDialog(
             onDismissRequest = { confirmRemove = null },
             title = { Text(stringResource(R.string.uninstall_x, p.name.orEmpty())) },
+            scrolls = true,
             text = { Text(stringResource(R.string.the_server_needs_a_restart_afterwards)) },
             confirmButton = {
                 TextButton(onClick = {
@@ -432,6 +433,7 @@ fun AdminDevicesScreen() {
         CtrlAlertDialog(
             onDismissRequest = { signingOut = null },
             title = { Text(stringResource(R.string.sign_out_x, (d.customName ?: d.name).orEmpty())) },
+            scrolls = true,
             text = { Text(d.lastUserName?.let { stringResource(R.string.device_remove_body_x, it) } ?: stringResource(R.string.device_remove_body)) },
             confirmButton = {
                 TextButton(onClick = {
@@ -486,6 +488,7 @@ fun AdminKeysScreen() {
         CtrlAlertDialog(
             onDismissRequest = { revoking = null },
             title = { Text(k.appName?.let { stringResource(R.string.revoke_x, it) } ?: stringResource(R.string.revoke_this_key)) },
+            scrolls = true,
             text = { Text(stringResource(R.string.any_app_or_script_using_this)) },
             confirmButton = {
                 TextButton(onClick = {

@@ -131,6 +131,7 @@ fun BackupGroup() {
         CtrlAlertDialog(
             onDismissRequest = { pending = null },
             title = { Text(stringResource(R.string.backup_restore_title)) },
+            scrolls = true,
             text = {
                 Text(
                     stringResource(

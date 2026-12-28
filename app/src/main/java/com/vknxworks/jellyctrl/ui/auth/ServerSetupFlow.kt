@@ -181,6 +181,7 @@ private fun ServerStep(vm: ServerSetupViewModel) {
             onDismissRequest = { vm.dismissHttpFallback() },
             icon = { Icon(Icons.Outlined.LockOpen, null, tint = MaterialTheme.colorScheme.error) },
             title = { Text(stringResource(R.string.use_an_unencrypted_connection)) },
+            scrolls = true,
             text = {
                 Text(
                     stringResource(R.string.x_didn_t_answer_over_https, host)
