@@ -550,6 +550,14 @@ fun CtrlTextField(
 
 // ---------- Dialogs, sheets and list rows ----------
 
+/** A title takes at most a quarter of the window, and scrolls beyond that: with the largest text and the phone on its side it left no room for the text below. */
+@Composable
+private fun titleWithRoom(title: @Composable () -> Unit, hasText: Boolean): @Composable () -> Unit {
+    if (!hasText) return title
+    val most = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height / 4).toDp() }
+    return { Box(Modifier.heightIn(max = most).verticalScroll(rememberScrollState())) { title() } }
+}
+
 /** Alert dialog in the Signal style: surface fill, 26dp corners, 1dp border. Same slots as Material's AlertDialog. */
 @Composable
 fun CtrlAlertDialog(
@@ -581,7 +589,7 @@ fun CtrlAlertDialog(
                 }
                 if (title != null && !low) {
                     Box(Modifier.align(if (icon == null) Alignment.Start else Alignment.CenterHorizontally).padding(bottom = 14.dp)) {
-                        ProvideTextStyle(MaterialTheme.typography.headlineSmall) { title() }
+                        ProvideTextStyle(MaterialTheme.typography.headlineSmall) { titleWithRoom(title, text != null && !scrolls)() }
                     }
                 }
                 if (text != null) {
