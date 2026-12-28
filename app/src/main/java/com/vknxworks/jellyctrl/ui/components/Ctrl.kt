@@ -1,4 +1,6 @@
 package com.vknxworks.jellyctrl.ui.components
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import com.vknxworks.jellyctrl.ui.theme.glass
@@ -558,9 +560,11 @@ fun CtrlAlertDialog(
     title: @Composable (() -> Unit)? = null,
     text: @Composable (() -> Unit)? = null,
     properties: DialogProperties = DialogProperties(),
-    // The text scrolls when large letters or a phone on its side leave too little room. Not for a text with its own scrolling.
+    // The text scrolls when large letters or a phone on its side leave too little room, on a low screen together
+    // with the title. Not for a text with its own scrolling.
     scrolls: Boolean = false,
 ) {
+    val low = scrolls && text != null && with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } < 480.dp
     BasicAlertDialog(onDismissRequest = onDismissRequest, modifier = modifier, properties = properties) {
         Surface(
             shape = CtrlShapes.Dialog,
@@ -569,21 +573,25 @@ fun CtrlAlertDialog(
             border = BorderStroke(1.dp, CtrlColors.Outline),
         ) {
             Column(Modifier.padding(24.dp)) {
-                if (icon != null) {
+                if (icon != null && !low) {
                     Box(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 16.dp)) {
                         CompositionLocalProvider(LocalContentColor provides CtrlColors.AccentText) { icon() }
                     }
                 }
-                if (title != null) {
+                if (title != null && !low) {
                     Box(Modifier.align(if (icon == null) Alignment.Start else Alignment.CenterHorizontally).padding(bottom = 14.dp)) {
                         ProvideTextStyle(MaterialTheme.typography.headlineSmall) { title() }
                     }
                 }
                 if (text != null) {
-                    Box(
+                    Column(
                         Modifier.weight(1f, fill = false).align(Alignment.Start).padding(bottom = 22.dp)
                             .then(if (scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier),
                     ) {
+                        if (low && title != null) {
+                            ProvideTextStyle(MaterialTheme.typography.headlineSmall) { title() }
+                            Spacer(Modifier.height(12.dp))
+                        }
                         CompositionLocalProvider(LocalContentColor provides CtrlColors.Muted) {
                             ProvideTextStyle(MaterialTheme.typography.bodyMedium) { text() }
                         }
