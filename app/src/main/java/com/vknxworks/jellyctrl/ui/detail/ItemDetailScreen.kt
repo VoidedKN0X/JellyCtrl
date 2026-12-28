@@ -586,6 +586,7 @@ private fun ActionsBlock(d: Detail, reload: () -> Unit) {
         }
     }
 
+    com.vknxworks.jellyctrl.ui.components.KeepRow(more || tracksOpen || subSearch || downloadOptions)
     if (downloadOptions) DownloadOptionsSheet(item) { downloadOptions = false }
 
     Column(verticalArrangement = Arrangement.spacedBy(18.dp), modifier = Modifier.padding(top = 4.dp)) {

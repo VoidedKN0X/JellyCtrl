@@ -119,6 +119,7 @@ fun SessionCard(s: SessionInfo, client: JellyfinClient, showUser: Boolean, onCha
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var messageOpen by remember { mutableStateOf(false) }
+    com.vknxworks.jellyctrl.ui.components.KeepRow(messageOpen)
     val np = s.nowPlayingItem
 
     fun cmd(block: suspend () -> Unit) {
