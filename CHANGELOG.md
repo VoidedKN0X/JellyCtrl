@@ -13,7 +13,7 @@ Checked before this release was published, on a Samsung Galaxy S9 with a made-up
 - **When Jellyfin leaves a user's rights out of its answer, they are no longer saved as "no rights".** Nothing is written then, and the reason is shown. Found by reading the code.
 - With the keyboard open, a message on a page of the server's settings is shown above it. It was hidden behind the keyboard.
 - Saving a title's details leaves fields you didn't touch alone. A genre, tag or studio with a comma in its name was split in two.
-- With large text and the phone on its side, the words of a question can be scrolled. Before, their end was cut off. Its buttons stand under each other when they don't fit beside each other; before, their words were broken.
+- With large text and the phone on its side, the words of a question can be scrolled. Before, their end was cut off. Its buttons stand under each other when they don't fit beside each other; before, their words were broken. On its side the question is also wider.
 - A menu or question opened from a title's page, or a message to another device, stays open with what you typed when you turn the phone. It could close when its button moved off the screen.
 
 ## v0.18.7 (2026-12-27)

@@ -70,7 +70,7 @@
     <string name="lock_erase_failed">Verrouillage toujours actif : tout n\'a pas été supprimé. Réessayez.</string>
     <string name="lock_reset_server_title">Encore présent sur le serveur ?</string>
     <string name="lock_reset_server_body">JellyCtrl est de nouveau vide et le verrouillage est désactivé. La déconnexion sur votre serveur Jellyfin n\'a pas été possible : ce téléphone peut donc encore y figurer comme connecté. Un administrateur peut le retirer sous « Appareils » dans le tableau de bord du serveur.</string>
-    <string name="lock_forgot_confirm">Supprimer les comptes et réinitialiser</string>
+    <string name="lock_forgot_confirm">Supprimer et réinitialiser</string>
     <string name="lock_migrate_intro">Le verrouillage de JellyCtrl a son propre code PIN, distinct de celui du téléphone. Vos connexions sont chiffrées avec celui-ci tant que l\'app est verrouillée.</string>
     <string name="lock_enable_intro">Au moins %1$d chiffres, différent du code PIN du téléphone. Si vous l\'oubliez, la seule solution est de vous reconnecter à vos serveurs.</string>
     <string name="not_signed_in">Non connecté</string>

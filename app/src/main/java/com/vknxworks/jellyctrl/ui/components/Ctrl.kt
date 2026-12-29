@@ -566,7 +566,15 @@ fun CtrlAlertDialog(
     scrolls: Boolean = false,
 ) {
     val low = text != null && with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } < 480.dp
-    BasicAlertDialog(onDismissRequest = onDismissRequest, modifier = modifier, properties = properties) {
+    // Wider on a low screen: more of the text is in sight, and a button's words stay together.
+    val room = if (!low) properties else DialogProperties(
+        dismissOnBackPress = properties.dismissOnBackPress,
+        dismissOnClickOutside = properties.dismissOnClickOutside,
+        securePolicy = properties.securePolicy,
+        usePlatformDefaultWidth = false,
+        decorFitsSystemWindows = properties.decorFitsSystemWindows,
+    )
+    BasicAlertDialog(onDismissRequest = onDismissRequest, modifier = if (low) modifier.padding(horizontal = 16.dp) else modifier, properties = room) {
         Surface(
             shape = CtrlShapes.Dialog,
             color = CtrlColors.Surface,
