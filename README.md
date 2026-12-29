@@ -42,6 +42,7 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks.
 - **Open in ArrCtrl** from movie and series pages, to manage them in Radarr and Sonarr
 - **Request in SeerrCtrl** from movie and series pages (shown when SeerrCtrl is installed), to request more of a title in Seerr or Jellyseerr
 - **Back up and restore** the app's settings to a file (settings only, never sign-ins or the PIN)
+- **Short vibrations** when you switch tabs, flip a switch or type your PIN; a firmer one after a wrong PIN. They are Android's own touch feedback, which has its setting in Android
 - **In English, Dutch, French and German**: the app follows your phone's language
 - Picture-in-picture, swipe gestures, audio and subtitle language preferences, a separate quality limit for mobile data
 
@@ -168,8 +169,6 @@ Every library and Gradle plugin download is checked against the SHA-256 checksum
 ## Support the project
 
 JellyCtrl is free and open source. If it's useful to you, tap **Support JellyCtrl** under **About** on the You page (tap your profile picture) to sponsor development on [GitHub Sponsors](https://github.com/sponsors/VoidedKN0X). Found a problem or have an idea? Tap **Report a bug** in the same section, or [open an issue](https://github.com/VoidedKN0X/JellyCtrl/issues/new/choose) and pick **Bug report** or **Feature request**. Starring the repo helps too.
-
-Found a security problem? Please don't open a public issue; see [SECURITY.md](SECURITY.md).
 
 ## The Ctrl series
 
