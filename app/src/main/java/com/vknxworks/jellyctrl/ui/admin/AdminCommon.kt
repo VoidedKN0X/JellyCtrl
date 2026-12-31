@@ -1,8 +1,12 @@
 package com.vknxworks.jellyctrl.ui.admin
+import kotlinx.serialization.json.contentOrNull
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDataType
 import androidx.compose.ui.autofill.ContentDataType
 
+import com.vknxworks.jellyctrl.ui.components.keyboardOnItsSide
 import com.vknxworks.jellyctrl.ui.theme.pulseBackground
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.imePadding
@@ -30,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,6 +50,7 @@ import com.vknxworks.jellyctrl.ui.components.ScreenTopBar
 import com.vknxworks.jellyctrl.ui.components.friendlyMessage
 import com.vknxworks.jellyctrl.ui.nav.LocalNavigator
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -69,12 +75,20 @@ class AdminActions(private val scope: CoroutineScope, val snackbar: SnackbarHost
             try {
                 block()
                 after()
-                if (success != null) snackbar.showSnackbar(success)
+                if (success != null) say(success)
             } catch (e: Throwable) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
-                snackbar.showSnackbar(e.friendlyMessage())
+                say(e.friendlyMessage())
             }
         }
+    }
+
+    private var last: Job? = null
+
+    /** On its own, in place of an earlier message, also of one still waiting: a change mustn't wait for the last one's message to go away. */
+    private fun say(text: String) {
+        last?.cancel()
+        last = scope.launch { snackbar.showSnackbar(text) }
     }
 }
 
@@ -100,7 +114,7 @@ fun AdminScaffold(
         modifier = Modifier.pulseBackground(),
         contentWindowInsets = WindowInsets(0),
         topBar = {
-            ScreenTopBar(title, actions = topActions)
+            if (keyboardOnItsSide()) Spacer(Modifier.statusBarsPadding()) else ScreenTopBar(title, actions = topActions)
         },
         containerColor = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground,
         snackbarHost = { SnackbarHost(actions.snackbar, Modifier.imePadding()) },
@@ -133,61 +147,66 @@ private val ACRONYMS = mapOf(
 /**
  * Edits the simple fields (booleans, numbers, text, string lists) of a JSON settings object.
  * Nested objects are kept untouched so saving never drops settings this app doesn't understand.
+ * [unfinished] holds the numbers that are missing; while there are any, the page mustn't save.
+ * [names] gives a field's name in the user's language; without one it's put together from the server's own word.
  */
 @Composable
-fun ColumnScope.JsonFieldsEditor(obj: JsonObject, onChange: (String, JsonElement) -> Unit, hidden: Set<String> = emptySet()) {
+fun ColumnScope.JsonFieldsEditor(obj: JsonObject, onChange: (String, JsonElement) -> Unit, unfinished: MutableMap<String, Boolean>, hidden: Set<String> = emptySet(), names: Map<String, Int> = emptyMap()) {
+    @Composable fun nameOf(key: String) = names[key]?.let { stringResource(it) } ?: humanize(key)
     obj.entries.filter { it.key !in hidden }.sortedBy { (k, v) -> (if (v is JsonPrimitive && v.booleanOrNull != null) "0" else "1") + k }.forEach { (key, value) ->
         when {
             value is JsonPrimitive && value.booleanOrNull != null && !value.isString -> {
                 val checked = value.booleanOrNull == true
                 CtrlListItem(
-                    headlineContent = { Text(humanize(key)) },
+                    headlineContent = { Text(nameOf(key)) },
                     trailingContent = { CtrlSwitch(checked, onCheckedChange = { onChange(key, JsonPrimitive(it)) }) },
                     modifier = Modifier.clickable { onChange(key, JsonPrimitive(!checked)) },
                 )
             }
-            value is JsonPrimitive && !value.isString && (value.longOrNull != null || value.doubleOrNull != null) -> {
-                CtrlTextField(
+            key !in OPTIONAL_NUMBERS && value is JsonPrimitive && !value.isString && (value.longOrNull != null || value.doubleOrNull != null) -> {
+                TypedField(
                     value = value.content,
-                    onValueChange = { t ->
-                        val num: JsonPrimitive? = t.toLongOrNull()?.let { JsonPrimitive(it) } ?: t.toDoubleOrNull()?.let { JsonPrimitive(it) }
-                        if (num != null) onChange(key, num)
-                    },
-                    label = { Text(humanize(key)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                    worth = TypedNumbers::one,
+                    taken = TypedNumbers::mayBeOne,
+                    onMissing = { if (it) unfinished[key] = true else unfinished.remove(key) },
+                    onChange = { onChange(key, it) },
+                    label = nameOf(key),
+                    keyboard = KeyboardType.Number,
                 )
             }
-            value is JsonPrimitive && value.isString && isSecretKey(key) -> SecretField(key, value.content) { onChange(key, JsonPrimitive(it)) }
-            value is JsonPrimitive && value.isString -> {
-                CtrlTextField(
-                    value = value.content,
-                    onValueChange = { onChange(key, JsonPrimitive(it)) },
-                    label = { Text(humanize(key)) },
-                    singleLine = value.content.length < 80,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+            key in OPTIONAL_NUMBERS && value is JsonPrimitive && (value is JsonNull || !value.isString) -> {
+                TypedField(
+                    value = value.contentOrNull.orEmpty(),
+                    worth = TypedNumbers::optional,
+                    taken = TypedNumbers::mayBeOne,
+                    onMissing = { if (it) unfinished[key] = true else unfinished.remove(key) },
+                    onChange = { onChange(key, it) },
+                    label = nameOf(key),
+                    keyboard = KeyboardType.Number,
                 )
             }
-            value is JsonNull && isSecretKey(key) -> SecretField(key, "") { onChange(key, JsonPrimitive(it)) }
-            value is JsonNull -> {
+            // "Not set" and a text are one field: it mustn't become another one at the first letter.
+            value is JsonPrimitive && (value is JsonNull || value.isString) && isSecretKey(key) ->
+                SecretField(key, value.contentOrNull.orEmpty()) { onChange(key, JsonPrimitive(it)) }
+            value is JsonPrimitive && (value is JsonNull || value.isString) -> {
+                val text = value.contentOrNull.orEmpty()
                 CtrlTextField(
-                    value = "",
+                    value = text,
                     onValueChange = { onChange(key, JsonPrimitive(it)) },
-                    label = { Text(humanize(key)) },
-                    placeholder = { Text(stringResource(R.string.not_set)) },
-                    singleLine = true,
+                    label = { Text(nameOf(key)) },
+                    placeholder = if (value is JsonNull) { { Text(stringResource(R.string.not_set)) } } else null,
+                    singleLine = text.length < 80,
+                    keyboardOptions = AsTyped,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 )
             }
             value is JsonArray && value.all { it is JsonPrimitive && it.isString } -> {
-                CtrlTextField(
+                TypedField(
                     value = value.joinToString(", ") { (it as JsonPrimitive).content },
-                    onValueChange = { t ->
-                        onChange(key, JsonArray(t.split(',').map { it.trim() }.filter { it.isNotEmpty() }.map { JsonPrimitive(it) }))
-                    },
-                    label = { Text(stringResource(R.string.x_comma_separated, humanize(key))) },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                    worth = { t -> JsonArray(TypedNumbers.words(t).map { JsonPrimitive(it) }) },
+                    taken = { true },
+                    onChange = { onChange(key, it) },
+                    label = stringResource(R.string.x_comma_separated, nameOf(key)),
                 )
             }
             else -> Unit
@@ -202,6 +221,59 @@ fun ColumnScope.JsonFieldsEditor(obj: JsonObject, onChange: (String, JsonElement
             modifier = Modifier.padding(16.dp),
         )
     }
+}
+
+/**
+ * A field whose value isn't its text. The text stands as it was typed ("1, " too) until the value changes from elsewhere.
+ * One that is worth nothing, such as an emptied port, is marked and changes nothing.
+ */
+@Composable
+private fun <T : JsonElement> TypedField(
+    value: String, worth: (String) -> T?, taken: (String) -> Boolean, onChange: (T) -> Unit,
+    label: String, keyboard: KeyboardType = KeyboardType.Text, onMissing: (Boolean) -> Unit = {},
+) {
+    var typed by remember { mutableStateOf<String?>(null) }
+    var sent by remember { mutableStateOf(worth(value)) }
+    if (sent != worth(value)) { typed = null; sent = worth(value) } // changed from elsewhere
+    val text = typed ?: value
+    val missing = worth(text) == null
+    LaunchedEffect(missing) { onMissing(missing) }
+    CtrlTextField(
+        value = text,
+        onValueChange = { t ->
+            if (taken(t)) {
+                typed = t
+                worth(t)?.let { sent = it; onChange(it) }
+            }
+        },
+        label = { Text(label) },
+        isError = missing,
+        singleLine = keyboard == KeyboardType.Number,
+        keyboardOptions = AsTyped.copy(keyboardType = keyboard),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+    )
+}
+
+/** Addresses, paths, codes and user names: the keyboard mustn't turn them into words it knows. */
+internal val AsTyped = KeyboardOptions(autoCorrectEnabled = false)
+
+/** Numbers that may be left empty, which means no limit. Without a value they look like a text. */
+private val OPTIONAL_NUMBERS = setOf("MaxParentalRating", "MaxParentalSubRating")
+
+/** What a text field's words are worth, read at every key. */
+internal object TypedNumbers {
+    private val ONE = Regex("\\s*-?\\d*([.,]\\d*)?\\s*")
+
+    fun mayBeOne(text: String): Boolean = ONE.matches(text)
+
+    fun one(text: String): JsonPrimitive? {
+        val t = text.trim().replace(',', '.')
+        return t.toLongOrNull()?.let { JsonPrimitive(it) } ?: t.toDoubleOrNull()?.let { JsonPrimitive(it) }
+    }
+
+    fun optional(text: String): JsonPrimitive? = if (text.isBlank()) JsonNull else one(text)
+
+    fun words(text: String): List<String> = text.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() }
 }
 
 private val SECRET_KEY_RE = Regex("(?i)(password|passwd|secret|token|api_?key|private_?key|passphrase)")

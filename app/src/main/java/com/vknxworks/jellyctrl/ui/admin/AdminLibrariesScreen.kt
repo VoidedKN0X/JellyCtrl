@@ -327,7 +327,7 @@ fun FolderPickerDialog(client: JellyfinClient, onDismiss: () -> Unit, onPick: (S
                 CtrlTextField(
                     typed, { typed = it },
                     label = { Text(stringResource(R.string.path)) },
-                    singleLine = true,
+                    singleLine = true, keyboardOptions = AsTyped,
                     trailingIcon = { TextButton(onClick = { path = typed.ifBlank { null } }) { Text(stringResource(R.string.go)) } },
                     modifier = Modifier.fillMaxWidth(),
                 )

@@ -957,4 +957,36 @@
     <string name="settings_unreadable_back">Terug</string>
     <string name="settings_unreadable_failed">Dat is niet gelukt.</string>
     <string name="error_change_redirected">Niet uitgevoerd: de server stuurde deze wijziging door naar een ander adres (%1$s). Controleer het serveradres in JellyCtrl.</string>
+
+    <!-- What an account may do on the server -->
+    <string name="policy_is_administrator">Beheerder</string>
+    <string name="policy_is_disabled">Account uitgeschakeld</string>
+    <string name="policy_is_hidden">Verborgen op aanmeldschermen</string>
+    <string name="policy_enable_collection_management">Mag collecties beheren</string>
+    <string name="policy_enable_subtitle_management">Mag ondertitels bewerken</string>
+    <string name="policy_enable_lyric_management">Mag songteksten bewerken</string>
+    <string name="policy_enable_user_preference_access">Mag eigen profiel en instellingen wijzigen</string>
+    <string name="policy_enable_remote_control_of_other_users">Mag toestellen van andere gebruikers bedienen</string>
+    <string name="policy_enable_shared_device_control">Mag gedeelde toestellen bedienen</string>
+    <string name="policy_enable_remote_access">Mag verbinden van buiten het thuisnetwerk</string>
+    <string name="policy_enable_live_tv_access">Mag Live tv kijken</string>
+    <string name="policy_enable_live_tv_management">Mag Live tv-opnames beheren</string>
+    <string name="policy_enable_media_playback">Mag media afspelen</string>
+    <string name="policy_enable_audio_playback_transcoding">Mag audio afspelen die de server moet omzetten</string>
+    <string name="policy_enable_video_playback_transcoding">Mag video afspelen die de server moet omzetten</string>
+    <string name="policy_enable_playback_remuxing">Mag video afspelen die zonder hercoderen wordt omgepakt</string>
+    <string name="policy_force_remote_source_transcoding">Externe bronnen zoals Live tv altijd omzetten</string>
+    <string name="policy_enable_content_deletion">Mag media uit alle bibliotheken verwijderen</string>
+    <string name="policy_enable_content_downloading">Mag media downloaden</string>
+    <string name="policy_enable_sync_transcoding">Mag media downloaden die de server moet omzetten</string>
+    <string name="policy_enable_media_conversion">Mag media omzetten</string>
+    <string name="policy_enable_all_devices">Mag zich op elk toestel aanmelden</string>
+    <string name="policy_enable_all_channels">Toegang tot alle kanalen</string>
+    <string name="policy_enable_public_sharing">Mag links openbaar delen</string>
+    <string name="policy_max_parental_rating">Max. leeftijdsgrens</string>
+    <string name="policy_max_parental_sub_rating">Max. subclassificatie</string>
+    <string name="policy_invalid_login_attempt_count">Mislukte aanmeldingen tot nu toe</string>
+    <string name="policy_login_attempts_before_lockout">Mislukte aanmeldingen vóór blokkering</string>
+    <string name="policy_max_active_sessions">Toegestane gelijktijdige sessies</string>
+    <string name="policy_remote_client_bitrate_limit">Bitratelimiet buiten het thuisnetwerk (bit/s)</string>
 </resources>

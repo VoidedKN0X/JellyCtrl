@@ -170,7 +170,10 @@ class MainActivity : ComponentActivity() {
         val uri = newFile.result(data) ?: return
         val app = applicationContext
         container.appScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            if (container.settings.saved() == null) com.vknxworks.jellyctrl.data.ChosenFile.deleteIfEmpty(app.contentResolver, uri)
+            // The sign-in can't be opened: that page stands in place of the whole app, so nothing is there to write the file.
+            if (container.settings.saved() == null || container.sessions.cantOpen()) {
+                com.vknxworks.jellyctrl.data.ChosenFile.deleteIfEmpty(app.contentResolver, uri)
+            }
         }
     }
 }

@@ -1,9 +1,11 @@
 package com.vknxworks.jellyctrl.ui.settings
 
+import com.vknxworks.jellyctrl.ui.components.textLines
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import com.vknxworks.jellyctrl.ui.theme.pulseBackground
 import com.vknxworks.jellyctrl.ui.components.CtrlButton
 import com.vknxworks.jellyctrl.ui.components.initials
+import com.vknxworks.jellyctrl.ui.components.keyboardOnItsSide
 import com.vknxworks.jellyctrl.ui.theme.CtrlColors
 import com.vknxworks.jellyctrl.ui.theme.CtrlShapes
 import com.vknxworks.jellyctrl.ui.theme.CtrlType
@@ -22,10 +24,13 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -156,12 +161,12 @@ fun ProfileScreen() {
                 }
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(acc?.userName.orEmpty(), style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(acc?.userName.orEmpty(), style = MaterialTheme.typography.headlineSmall, maxLines = textLines(1), overflow = TextOverflow.Ellipsis)
                     Text(
                         acc?.serverUrl?.removePrefix("https://")?.removePrefix("http://")?.trimEnd('/') ?: acc?.serverName.orEmpty(),
                         style = CtrlType.Mono,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
+                        maxLines = textLines(1),
                         overflow = TextOverflow.Ellipsis,
                     )
                     if (acc?.serverUrl?.startsWith("http://", true) == true) {
@@ -409,10 +414,11 @@ fun QuickConnectApproveScreen() {
         modifier = Modifier.pulseBackground(),
         contentWindowInsets = WindowInsets(0),
         containerColor = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground,
-        topBar = { ScreenTopBar(stringResource(R.string.sign_in_another_device)) },
+        topBar = { if (keyboardOnItsSide()) Spacer(Modifier.statusBarsPadding()) else ScreenTopBar(stringResource(R.string.sign_in_another_device)) },
     ) { padding ->
         Column(
-            Modifier.padding(padding).padding(horizontal = Gutter, vertical = 16.dp).widthIn(max = 480.dp).fillMaxWidth(),
+            Modifier.padding(padding).fillMaxSize().imePadding().verticalScroll(rememberScrollState())
+                .padding(horizontal = Gutter, vertical = 16.dp).wrapContentWidth(Alignment.Start).widthIn(max = 480.dp).fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             Text(

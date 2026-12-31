@@ -19,12 +19,14 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -58,6 +60,10 @@ data class ActiveSession(val account: Account, val client: JellyfinClient)
 /** A saved sign-in that can't be opened. [busy]: the phone's secure storage only doesn't answer now; otherwise its key is lost. */
 data class ShutSignIn(val account: Account, val busy: Boolean)
 
+/** See [SessionManager.cantOpen]. [none]: the list was read, and there is no account in it. */
+internal suspend fun cantOpen(active: Flow<ActiveSession?>, shut: Flow<ShutSignIn?>, none: Flow<Boolean>): Boolean =
+    combine(active, shut, none) { a, s, n -> if (a != null) false else if (n || s != null && !s.busy) true else null }.filterNotNull().first()
+
 /** The list as it is saved. Throws when it is damaged. */
 internal fun savedAccounts(text: String): List<Account> = PlainJson.decodeFromString(ListSerializer(Account.serializer()), text)
 
@@ -70,6 +76,8 @@ class SessionManager(
     private val settings: SettingsRepository,
     private val http: OkHttpClient,
     private val vault: LockVault,
+    /** Whether a sign-in is sealed with the app lock now. Asked with [mutex] held, see [com.vknxworks.jellyctrl.data.lock.SealNow]. */
+    private val sealNow: () -> Boolean,
     private val scope: CoroutineScope,
 ) {
     private val safe = settings.safe
@@ -109,6 +117,12 @@ class SessionManager(
 
     private val _ready = MutableStateFlow(false)
     val ready: StateFlow<Boolean> = _ready.asStateFlow()
+
+    /**
+     * Whether the saved sign-in certainly can't be opened, or was in a list that is damaged, so that no page of the app is
+     * there. While the app is locked, or the phone's key is busy, that isn't known yet: waits for the answer.
+     */
+    suspend fun cantOpen(): Boolean = cantOpen(_active, _shut, _loaded.map { it && _accounts.value.isEmpty() })
 
     /** The saved accounts have been read (their tokens may still be sealed while the app is locked). */
     private val _loaded = MutableStateFlow(false)
@@ -154,10 +168,6 @@ class SessionManager(
     }
 
     val deviceName: String = (Build.MODEL ?: "Android").trim()
-
-    init {
-        scope.launch { load() }
-    }
 
     /** A saved list of accounts that couldn't be read. */
     @Volatile private var damaged: String? = null
@@ -222,6 +232,10 @@ class SessionManager(
     /** The phone's secure storage was busy: asked again by itself, further and further apart. */
     private var asking: Job? = null
 
+    init {
+        scope.launch { load() }
+    }
+
     private fun askAgain() {
         if (asking?.isActive == true) return
         asking = scope.launch {
@@ -240,9 +254,9 @@ class SessionManager(
         return _active.value?.takeIf { it.account.key == acc.key }?.client?.accessToken?.let(Secret::Text) ?: saved
     }
 
-    /** Encrypts a token for saving: with the Keystore, and also with the app lock's key when it's on. */
+    /** Encrypts a token for saving: with the Keystore, and also with the app lock's key when it's on. Call with [mutex] held. */
     private fun storeToken(token: String): String = try {
-        texts.write(token, seal = vault.enabled).orEmpty()
+        texts.write(token, seal = sealNow()).orEmpty()
     } catch (e: LockedException) {
         error(str(R.string.unlock_jellyctrl_first))
     }
@@ -290,7 +304,7 @@ class SessionManager(
      */
     private suspend fun sealAll() {
         if (vault.enabled && !vault.isOpen) return
-        val seal = vault.enabled
+        val seal = sealNow()
         save(_accounts.value.map { acc -> runCatching { acc.with(texts.again(acc.tokenEnc, seal)) }.getOrDefault(acc) })
     }
 
@@ -353,15 +367,17 @@ class SessionManager(
             userId = user.id,
             userName = user.name ?: str(R.string.user),
             userImageTag = user.primaryImageTag,
-            tokenEnc = storeToken(token),
+            // Encrypted where it is saved, below.
+            tokenEnc = "",
             deviceId = deviceId,
             isAdmin = user.policy?.isAdministrator == true,
         )
-        mutex.withLock {
-            persist(_accounts.value.filterNot { it.key == account.key } + account, account.key)
-            activate(account)
+        return mutex.withLock {
+            val saved = account.copy(tokenEnc = storeToken(token))
+            persist(_accounts.value.filterNot { it.key == saved.key } + saved, saved.key)
+            activate(saved)
+            saved
         }
-        return account
     }
 
     suspend fun switchTo(key: String) = mutex.withLock {

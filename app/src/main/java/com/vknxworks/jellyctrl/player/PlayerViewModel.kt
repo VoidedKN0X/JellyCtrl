@@ -163,30 +163,6 @@ class PlayerViewModel(
     /** A command waiting for its moment. */
     private var syncTimed: Job? = null
 
-    init {
-        PlayerBridge.active = this
-        syncActive = args.sync
-        viewModelScope.launch { sync.queue.collect { q -> if (syncActive && q != null) syncLoad(q) } }
-        viewModelScope.launch { sync.commands.collect { onSyncCommand(it) } }
-        viewModelScope.launch {
-            sync.group.collect { g ->
-                if (g == null && syncActive) {
-                    // Left the group (or it ended): what's loaded keeps playing, on its own from here.
-                    syncActive = false
-                    syncTimed?.cancel()
-                    notice = str(R.string.syncplay_left_notice)
-                }
-            }
-        }
-        viewModelScope.launch { buildQueueAndStart() }
-        viewModelScope.launch { tickLoop() }
-        viewModelScope.launch { watchEngine() }
-        // Subtitle size and colour follow the settings while the player is open (the sheet changes them live).
-        viewModelScope.launch {
-            c.settings.settings.collect { st -> _engine.value?.setSubtitleStyle(st.subtitleSizePercent / 100f, st.subtitleColor.argb) }
-        }
-    }
-
     // ---------- queue ----------
 
     private suspend fun buildQueueAndStart() {
@@ -1041,6 +1017,30 @@ class PlayerViewModel(
 
     private val moved = Moved()
     private val minute = EachMinute()
+
+    init {
+        PlayerBridge.active = this
+        syncActive = args.sync
+        viewModelScope.launch { sync.queue.collect { q -> if (syncActive && q != null) syncLoad(q) } }
+        viewModelScope.launch { sync.commands.collect { onSyncCommand(it) } }
+        viewModelScope.launch {
+            sync.group.collect { g ->
+                if (g == null && syncActive) {
+                    // Left the group (or it ended): what's loaded keeps playing, on its own from here.
+                    syncActive = false
+                    syncTimed?.cancel()
+                    notice = str(R.string.syncplay_left_notice)
+                }
+            }
+        }
+        viewModelScope.launch { buildQueueAndStart() }
+        viewModelScope.launch { tickLoop() }
+        viewModelScope.launch { watchEngine() }
+        // Subtitle size and colour follow the settings while the player is open (the sheet changes them live).
+        viewModelScope.launch {
+            c.settings.settings.collect { st -> _engine.value?.setSubtitleStyle(st.subtitleSizePercent / 100f, st.subtitleColor.argb) }
+        }
+    }
 
     private fun currentReport(): ProgressReport? {
         val pb = playback ?: return null

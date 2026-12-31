@@ -1,6 +1,7 @@
 package com.vknxworks.jellyctrl.ui.detail
 
 import com.vknxworks.jellyctrl.ui.components.ctrlSurface
+import com.vknxworks.jellyctrl.ui.components.textLines
 import com.vknxworks.jellyctrl.ui.theme.CtrlColors
 import com.vknxworks.jellyctrl.ui.theme.CtrlShapes
 import com.vknxworks.jellyctrl.ui.theme.CtrlType
@@ -126,14 +127,14 @@ fun PeopleRow(title: String, people: List<BaseItemPerson>, client: JellyfinClien
                     )
                 }
                 Spacer(Modifier.height(8.dp))
-                Text(p.name.orEmpty(), style = MaterialTheme.typography.labelLarge, maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
+                Text(p.name.orEmpty(), style = MaterialTheme.typography.labelLarge, maxLines = textLines(2), textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
                 val role = p.role?.takeIf { it.isNotBlank() } ?: p.type
                 if (role != null) {
                     Text(
                         role,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
+                        maxLines = textLines(1),
                         overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Center,
                     )
@@ -156,7 +157,7 @@ fun ChaptersRow(itemId: String, chapters: List<ChapterInfo>, client: JellyfinCli
                 Text(
                     ch.name ?: stringResource(R.string.chapter_x, i + 1),
                     style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
+                    maxLines = textLines(1),
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 8.dp),
                 )

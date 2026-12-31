@@ -143,11 +143,11 @@ fun JsonObject.withValues(changes: Map<String, Any?>): JsonObject = JsonObject(
         changes.forEach { (k, v) ->
             this[k] = when (v) {
                 null -> kotlinx.serialization.json.JsonNull
+                is kotlinx.serialization.json.JsonElement -> v // before List: a JsonArray is one
                 is Boolean -> JsonPrimitive(v)
                 is Number -> JsonPrimitive(v)
                 is String -> JsonPrimitive(v)
                 is List<*> -> kotlinx.serialization.json.JsonArray(v.map { JsonPrimitive(it?.toString()) })
-                is kotlinx.serialization.json.JsonElement -> v
                 else -> JsonPrimitive(v.toString())
             }
         }

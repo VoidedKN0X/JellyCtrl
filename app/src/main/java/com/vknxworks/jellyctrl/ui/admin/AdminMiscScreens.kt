@@ -13,12 +13,14 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
@@ -47,6 +49,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -54,6 +57,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vknxworks.jellyctrl.container
@@ -90,11 +94,13 @@ import com.vknxworks.jellyctrl.ui.components.formatBytes
 import com.vknxworks.jellyctrl.ui.components.formatDateTime
 import com.vknxworks.jellyctrl.ui.components.rememberLoader
 import com.vknxworks.jellyctrl.ui.components.rememberPagedLoader
+import com.vknxworks.jellyctrl.ui.components.textLines
 import com.vknxworks.jellyctrl.ui.nav.AdminCatalogRoute
 import com.vknxworks.jellyctrl.ui.nav.AdminLogRoute
 import com.vknxworks.jellyctrl.ui.nav.LocalNavigator
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import androidx.compose.ui.res.stringResource
@@ -184,7 +190,7 @@ fun AdminPluginsScreen() {
                         headlineContent = { Text("${p.name}  ${p.version}") },
                         supportingContent = {
                             Column {
-                                p.description?.takeIf { it.isNotBlank() }?.let { Text(it, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+                                p.description?.takeIf { it.isNotBlank() }?.let { Text(it, maxLines = textLines(2), overflow = TextOverflow.Ellipsis) }
                                 if (p.status != "Active" && p.status != "Disabled") {
                                     Text(p.status.orEmpty(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall)
                                 }
@@ -246,7 +252,7 @@ fun AdminCatalogScreen() {
                         val isInstalled = p.guid.replace("-", "").lowercase() in installed
                         CtrlListItem(
                             headlineContent = { Text(p.name) },
-                            supportingContent = { Text(listOfNotNull(p.category, p.overview ?: p.description).joinToString(" · "), maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                            supportingContent = { Text(listOfNotNull(p.category, p.overview ?: p.description).joinToString(" · "), maxLines = textLines(2), overflow = TextOverflow.Ellipsis) },
                             trailingContent = { if (isInstalled) Text(stringResource(R.string.installed), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium) },
                             modifier = Modifier.clickable { selected = p },
                         )
@@ -526,12 +532,13 @@ fun AdminConfigScreen(section: String, title: String) {
     val client = c.api
     val loader = rememberLoader("admin-config-$section") { client.config(section) }
     var edited by remember { mutableStateOf<JsonObject?>(null) }
+    val unfinished = remember { mutableStateMapOf<String, Boolean>() }
     var saving by remember { mutableStateOf(false) }
 
     AdminScaffold(
         title, actions,
         topActions = {
-            IconButton(enabled = edited != null && !saving, onClick = {
+            IconButton(enabled = edited != null && unfinished.isEmpty() && !saving, onClick = {
                 val cfg = edited ?: return@IconButton
                 val before = loader.value ?: return@IconButton
                 saving = true
@@ -550,7 +557,7 @@ fun AdminConfigScreen(section: String, title: String) {
     ) {
         LoadContent(loader) { original ->
             val cfg = edited ?: original
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
+            Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
                 if (edited != null) {
                     Text(
                         stringResource(R.string.unsaved_changes_tap_save_at_the),
@@ -559,7 +566,7 @@ fun AdminConfigScreen(section: String, title: String) {
                         modifier = Modifier.padding(16.dp),
                     )
                 }
-                JsonFieldsEditor(cfg, onChange = { k, v -> edited = cfg.with(k, v) })
+                JsonFieldsEditor(cfg, onChange = { k, v -> edited = cfg.with(k, v) }, unfinished = unfinished)
             }
         }
     }
@@ -578,48 +585,75 @@ fun EditMetadataScreen(id: String) {
 
     AdminScaffold(stringResource(R.string.edit_metadata), actions) {
         LoadContent(loader) { raw ->
-            val keys = listOf(
-                "Name", "OriginalTitle", "SortName", "Overview", "ProductionYear", "PremiereDate", "OfficialRating",
-                "CommunityRating", "CriticRating", "Genres", "Tags", "Studios",
-            )
-            val shown = remember(raw) { keys.associateWith { k ->
-                when (val v = raw[k]) {
-                    is JsonArray -> v.joinToString(", ") { e ->
-                        (e as? JsonObject)?.str("Name") ?: (e as? JsonPrimitive)?.content.orEmpty()
-                    }
-                    is JsonPrimitive -> if (v.isString || v.content != "null") v.content else ""
-                    else -> ""
-                }
-            } }
+            val shown = remember(raw) { MetadataFields.KEYS.associateWith { MetadataFields.shown(raw, it) } }
             val current = fields ?: shown
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                keys.forEach { k ->
+            Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                MetadataFields.KEYS.forEach { k ->
+                    val changed = current[k] != shown[k]
                     CtrlTextField(
                         value = current[k].orEmpty(),
                         onValueChange = { v -> fields = current + (k to v) },
-                        label = { Text(humanize(k) + if (k in setOf("Genres", "Tags", "Studios")) stringResource(R.string.comma_separated) else "") },
+                        label = { Text(humanize(k.removePrefix("Forced")) + if (k in MetadataFields.LISTS) stringResource(R.string.comma_separated) else "") },
+                        isError = changed && !MetadataFields.fits(k, current[k].orEmpty()),
+                        keyboardOptions = MetadataFields.keyboard(k),
                         singleLine = k != "Overview",
                         minLines = if (k == "Overview") 4 else 1,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
                 HorizontalDivider()
-                Button(onClick = {
-                    val f = current
-                    fun list(k: String) = f[k].orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }
-                    val changes = mutableMapOf<String, Any?>(
-                        "Name" to f["Name"], "OriginalTitle" to f["OriginalTitle"]?.ifBlank { null }, "SortName" to f["SortName"]?.ifBlank { null },
-                        "Overview" to f["Overview"], "ProductionYear" to f["ProductionYear"]?.toIntOrNull(),
-                        "PremiereDate" to f["PremiereDate"]?.ifBlank { null }, "OfficialRating" to f["OfficialRating"]?.ifBlank { null },
-                        "CommunityRating" to f["CommunityRating"]?.toFloatOrNull(), "CriticRating" to f["CriticRating"]?.toFloatOrNull(),
-                        "Genres" to list("Genres"), "Tags" to list("Tags"),
-                        "Studios" to JsonArray(list("Studios").map { s -> JsonObject(mapOf("Name" to JsonPrimitive(s))) }),
-                    )
-                    // Only the fields that were changed here: the others may not come back from the text as they were.
-                    val updated = raw.withValues(changes.filterKeys { f[it] != shown[it] })
+                // Only the fields that were changed here: the others may not come back from the text as they were.
+                val changes = current.filter { (k, v) -> v != shown[k] }
+                Button(enabled = changes.all { (k, v) -> MetadataFields.fits(k, v) }, onClick = {
+                    val updated = raw.withValues(changes.mapValues { (k, v) -> MetadataFields.worth(k, v) })
                     actions.run(str(R.string.saved), after = { nav.close(com.vknxworks.jellyctrl.ui.nav.EditMetadataRoute::class) }) { client.saveItem(id, raw, updated) }
                 }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.save)) }
             }
         }
     }
+}
+
+/** The metadata editor's fields as text, and what a text is worth to the server. */
+internal object MetadataFields {
+    // Jellyfin takes only ForcedSortName; SortName is what it made of it.
+    val KEYS = listOf(
+        "Name", "OriginalTitle", "ForcedSortName", "Overview", "ProductionYear", "PremiereDate", "OfficialRating",
+        "CommunityRating", "CriticRating", "Genres", "Tags", "Studios",
+    )
+    val LISTS = setOf("Genres", "Tags", "Studios")
+    private val RATINGS = setOf("CommunityRating", "CriticRating")
+    private val DATE = Regex("\\d{4}-\\d{2}-\\d{2}(T.*)?")
+
+    fun shown(raw: JsonObject, key: String): String = when (val v = raw[key].takeIf { it != JsonNull } ?: if (key == "ForcedSortName") raw["SortName"] else null) {
+        is JsonArray -> v.joinToString(", ") { e -> (e as? JsonObject)?.str("Name") ?: (e as? JsonPrimitive)?.content.orEmpty() }
+        JsonNull -> ""
+        is JsonPrimitive -> v.content
+        else -> ""
+    }
+
+    /** An emptied field means "not set"; a text that isn't a number or a date yet can't be saved. */
+    fun fits(key: String, text: String): Boolean = when (key) {
+        "ProductionYear" -> text.isBlank() || text.trim().toIntOrNull() != null
+        in RATINGS -> text.isBlank() || (TypedNumbers.mayBeOne(text) && TypedNumbers.one(text) != null)
+        "PremiereDate" -> text.isBlank() || DATE.matches(text.trim())
+        else -> true
+    }
+
+    fun worth(key: String, text: String): Any? = when (key) {
+        "Name", "Overview" -> text
+        "ProductionYear" -> text.trim().toIntOrNull()
+        in RATINGS -> TypedNumbers.one(text)
+        "Studios" -> JsonArray(list(text).map { JsonObject(mapOf("Name" to JsonPrimitive(it))) })
+        in LISTS -> list(text)
+        else -> text.trim().ifEmpty { null }
+    }
+
+    fun keyboard(key: String): KeyboardOptions = when (key) {
+        "ProductionYear" -> AsTyped.copy(keyboardType = KeyboardType.Number)
+        in RATINGS -> AsTyped.copy(keyboardType = KeyboardType.Decimal)
+        "Overview" -> KeyboardOptions.Default
+        else -> AsTyped
+    }
+
+    private fun list(text: String) = text.split(',').map { it.trim() }.filter { it.isNotEmpty() }
 }

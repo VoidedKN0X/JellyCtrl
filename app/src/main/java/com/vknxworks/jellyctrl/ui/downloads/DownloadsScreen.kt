@@ -1,5 +1,6 @@
 package com.vknxworks.jellyctrl.ui.downloads
 
+import com.vknxworks.jellyctrl.ui.components.textLines
 import com.vknxworks.jellyctrl.ui.theme.pulseBackground
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -112,7 +113,7 @@ fun DownloadsScreen() {
                 val item = e.item
                 val poster = c.downloads.poster(e)?.takeIf { it.exists() }
                 CtrlListItem(
-                    headlineContent = { Text(if (e.seriesName != null) "${e.seriesName} · ${e.name}" else e.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                    headlineContent = { Text(if (e.seriesName != null) "${e.seriesName} · ${e.name}" else e.name, maxLines = textLines(2), overflow = TextOverflow.Ellipsis) },
                     supportingContent = {
                         Column {
                             val status = when (e.status) {

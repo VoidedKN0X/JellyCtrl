@@ -8,6 +8,7 @@ import com.vknxworks.jellyctrl.ui.components.CtrlProgressBar
 import com.vknxworks.jellyctrl.ui.components.CtrlButton
 import com.vknxworks.jellyctrl.ui.components.CtrlSecondaryButton
 import com.vknxworks.jellyctrl.ui.components.episodeCode
+import com.vknxworks.jellyctrl.ui.components.textLines
 import com.vknxworks.jellyctrl.ui.components.timeLeft
 import com.vknxworks.jellyctrl.ui.components.resumeProgress
 import com.vknxworks.jellyctrl.ui.theme.CtrlColors
@@ -304,11 +305,11 @@ private fun ResumeHeroCard(item: BaseItemDto, client: JellyfinClient) {
                 if (item.type == "Episode") item.seriesName ?: item.name.orEmpty() else item.name.orEmpty(),
                 style = MaterialTheme.typography.titleMedium,
                 color = CtrlColors.Text,
-                maxLines = 1,
+                maxLines = textLines(1),
                 overflow = TextOverflow.Ellipsis,
             )
             val sub = listOfNotNull(if (item.type == "Episode") item.name else null, left).joinToString(" · ")
-            if (sub.isNotBlank()) Text(sub, style = CtrlType.Mono, color = CtrlColors.Text.copy(alpha = 0.75f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (sub.isNotBlank()) Text(sub, style = CtrlType.Mono, color = CtrlColors.Text.copy(alpha = 0.75f), maxLines = textLines(1), overflow = TextOverflow.Ellipsis)
         }
         CtrlProgressBar({ progress }, color = CtrlColors.Text, trackColor = CtrlColors.Text.copy(alpha = 0.18f))
     }
@@ -365,7 +366,7 @@ private fun Hero(items: List<BaseItemDto>, client: JellyfinClient) {
                             Text(
                                 item.name.orEmpty(),
                                 style = if (wide) MaterialTheme.typography.displayLarge else MaterialTheme.typography.displaySmall,
-                                maxLines = 2,
+                                maxLines = textLines(2),
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }

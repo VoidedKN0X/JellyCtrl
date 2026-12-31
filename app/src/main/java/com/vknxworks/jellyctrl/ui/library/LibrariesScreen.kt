@@ -1,5 +1,6 @@
 package com.vknxworks.jellyctrl.ui.library
 
+import com.vknxworks.jellyctrl.ui.components.textLines
 import com.vknxworks.jellyctrl.ui.theme.CtrlShapes
 import com.vknxworks.jellyctrl.ui.theme.CtrlColors
 import com.vknxworks.jellyctrl.ui.components.CtrlSectionLabel
@@ -134,7 +135,7 @@ fun LibrariesScreen() {
                                 v.name.orEmpty(),
                                 style = MaterialTheme.typography.headlineSmall,
                                 color = CtrlColors.Text,
-                                maxLines = 1,
+                                maxLines = textLines(1),
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }

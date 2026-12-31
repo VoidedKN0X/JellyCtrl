@@ -171,7 +171,7 @@ fun PosterCard(
             if (landscape && item.type == "Episode") item.seriesName ?: item.name.orEmpty() else item.cardTitle(),
             modifier = Modifier.padding(top = 10.dp, start = 2.dp, end = 2.dp),
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-            maxLines = 1,
+            maxLines = textLines(1),
             overflow = TextOverflow.Ellipsis,
         )
         if (showSubtitle) {
@@ -183,7 +183,7 @@ fun PosterCard(
                     modifier = Modifier.padding(top = 2.dp, start = 2.dp, end = 2.dp),
                     style = CtrlType.Mono.copy(fontSize = 11.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    maxLines = textLines(1),
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -213,7 +213,7 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier, onMore: (() -> U
             .padding(start = Gutter, end = Gutter, top = 24.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f), maxLines = textLines(1), overflow = TextOverflow.Ellipsis)
         if (onMore != null) {
             Spacer(Modifier.width(12.dp))
             CtrlSectionLabel(stringResource(R.string.see_all))

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -39,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -69,6 +71,7 @@ import com.vknxworks.jellyctrl.ui.nav.LocalNavigator
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -145,7 +148,7 @@ fun AdminUsersScreen() {
             scrolls = true,
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CtrlTextField(name, { name = it }, label = { Text(stringResource(R.string.name)) }, singleLine = true)
+                    CtrlTextField(name, { name = it }, label = { Text(stringResource(R.string.name)) }, singleLine = true, keyboardOptions = AsTyped)
                     CtrlTextField(pw, { pw = it }, label = { Text(stringResource(R.string.password_optional)) }, singleLine = true, visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = PasswordKeyboard, modifier = NoAutofill)
                 }
@@ -180,6 +183,7 @@ fun AdminUserScreen(id: String) {
     var nameBefore by remember { mutableStateOf<String?>(null) }
     var policy by remember { mutableStateOf<JsonObject?>(null) }
     var name by remember { mutableStateOf<String?>(null) }
+    val unfinished = remember { mutableStateMapOf<String, Boolean>() }
     var saving by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var newPassword by remember { mutableStateOf<String?>(null) }
@@ -190,16 +194,16 @@ fun AdminUserScreen(id: String) {
             val p = policy ?: before
             val wasName = nameBefore ?: user.str("Name").orEmpty().also { nameBefore = it }
             val currentName = name ?: wasName.also { name = it }
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
+            Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
                 SectionTitle(stringResource(R.string.profile))
                 CtrlTextField(
                     currentName, { name = it },
                     label = { Text(stringResource(R.string.name)) },
-                    singleLine = true,
+                    singleLine = true, keyboardOptions = AsTyped,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 )
                 Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(enabled = !saving, onClick = {
+                    Button(enabled = unfinished.isEmpty() && !saving, onClick = {
                         saving = true
                         actions.run(str(R.string.saved)) {
                             try {
@@ -242,13 +246,15 @@ fun AdminUserScreen(id: String) {
 
                 SectionTitle(stringResource(R.string.permissions))
                 JsonFieldsEditor(
-                    p,
+                    JsonObject(mapOf("MaxParentalRating" to JsonNull) + p), // Jellyfin leaves it out when there is no limit
                     onChange = { k, v -> policy = p.with(k, v) },
+                    unfinished = unfinished,
                     hidden = setOf(
                         "EnableAllFolders", "EnabledFolders", "AuthenticationProviderId", "PasswordResetProviderId",
                         "BlockedTags", "AllowedTags", "BlockUnratedItems", "AccessSchedules", "EnabledChannels", "EnabledDevices",
                         "BlockedMediaFolders", "BlockedChannels", "EnableContentDeletionFromFolders", "SyncPlayAccess",
                     ),
+                    names = PolicyNames,
                 )
 
                 HorizontalDivider(Modifier.padding(vertical = 16.dp))
@@ -306,3 +312,37 @@ fun AdminUserScreen(id: String) {
         )
     }
 }
+
+/** What the server calls each permission, in the user's language. */
+private val PolicyNames = mapOf(
+    "IsAdministrator" to R.string.policy_is_administrator,
+    "IsDisabled" to R.string.policy_is_disabled,
+    "IsHidden" to R.string.policy_is_hidden,
+    "EnableCollectionManagement" to R.string.policy_enable_collection_management,
+    "EnableSubtitleManagement" to R.string.policy_enable_subtitle_management,
+    "EnableLyricManagement" to R.string.policy_enable_lyric_management,
+    "EnableUserPreferenceAccess" to R.string.policy_enable_user_preference_access,
+    "EnableRemoteControlOfOtherUsers" to R.string.policy_enable_remote_control_of_other_users,
+    "EnableSharedDeviceControl" to R.string.policy_enable_shared_device_control,
+    "EnableRemoteAccess" to R.string.policy_enable_remote_access,
+    "EnableLiveTvAccess" to R.string.policy_enable_live_tv_access,
+    "EnableLiveTvManagement" to R.string.policy_enable_live_tv_management,
+    "EnableMediaPlayback" to R.string.policy_enable_media_playback,
+    "EnableAudioPlaybackTranscoding" to R.string.policy_enable_audio_playback_transcoding,
+    "EnableVideoPlaybackTranscoding" to R.string.policy_enable_video_playback_transcoding,
+    "EnablePlaybackRemuxing" to R.string.policy_enable_playback_remuxing,
+    "ForceRemoteSourceTranscoding" to R.string.policy_force_remote_source_transcoding,
+    "EnableContentDeletion" to R.string.policy_enable_content_deletion,
+    "EnableContentDownloading" to R.string.policy_enable_content_downloading,
+    "EnableSyncTranscoding" to R.string.policy_enable_sync_transcoding,
+    "EnableMediaConversion" to R.string.policy_enable_media_conversion,
+    "EnableAllDevices" to R.string.policy_enable_all_devices,
+    "EnableAllChannels" to R.string.policy_enable_all_channels,
+    "EnablePublicSharing" to R.string.policy_enable_public_sharing,
+    "MaxParentalRating" to R.string.policy_max_parental_rating,
+    "MaxParentalSubRating" to R.string.policy_max_parental_sub_rating,
+    "InvalidLoginAttemptCount" to R.string.policy_invalid_login_attempt_count,
+    "LoginAttemptsBeforeLockout" to R.string.policy_login_attempts_before_lockout,
+    "MaxActiveSessions" to R.string.policy_max_active_sessions,
+    "RemoteClientBitrateLimit" to R.string.policy_remote_client_bitrate_limit,
+)

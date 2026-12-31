@@ -1,5 +1,6 @@
 package com.vknxworks.jellyctrl.ui.settings
 
+import com.vknxworks.jellyctrl.ui.components.textLines
 import com.vknxworks.jellyctrl.ui.theme.pulseBackground
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
@@ -97,7 +98,7 @@ fun HomeLayoutScreen() {
                                 stringResource(section.title),
                                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
                                 color = if (shown) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 2,
+                                maxLines = textLines(2),
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Text(

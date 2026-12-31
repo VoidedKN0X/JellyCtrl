@@ -1,5 +1,6 @@
 package com.vknxworks.jellyctrl.ui.remote
 
+import com.vknxworks.jellyctrl.ui.components.textLines
 import com.vknxworks.jellyctrl.ui.theme.pulseBackground
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
@@ -162,7 +163,7 @@ fun SessionCard(s: SessionInfo, client: JellyfinClient, showUser: Boolean, onCha
                     Column(Modifier.weight(1f)) {
                         Text(
                             if (np.type == "Episode") "${np.seriesName} · ${np.name}" else np.name.orEmpty(),
-                            maxLines = 2,
+                            maxLines = textLines(2),
                             overflow = TextOverflow.Ellipsis,
                             style = MaterialTheme.typography.bodyMedium,
                         )

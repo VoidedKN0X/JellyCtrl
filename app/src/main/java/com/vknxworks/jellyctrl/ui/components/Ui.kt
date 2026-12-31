@@ -1,4 +1,10 @@
 package com.vknxworks.jellyctrl.ui.components
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import com.vknxworks.jellyctrl.ui.theme.glass
 
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -95,6 +101,12 @@ fun ScreenTopBar(
     CtrlSubTopBar(title, showBack, actions)
 }
 
+/** The keyboard is open on a phone on its side: there is room for a page's title or for the search field under it, not for both. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun keyboardOnItsSide(): Boolean =
+    WindowInsets.isImeVisible && with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() < 480.dp }
+
 /**
  * Header of the main tabs: the JELLY/CTRL wordmark and your profile picture on top, then a mono
  * label and the big page title.
@@ -108,6 +120,7 @@ fun TabTitle(
     label: String? = null,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
+    if (keyboardOnItsSide()) return Spacer(Modifier.statusBarsPadding())
     Column(modifier.fillMaxWidth()) {
         CtrlTopBar(padded = padded, showProfile = showProfile, trailing = trailing)
         Column(
@@ -115,7 +128,7 @@ fun TabTitle(
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             if (label != null) CtrlSectionLabel(label)
-            Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), maxLines = textLines(2), overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -125,6 +138,10 @@ fun TabTitle(
 fun ProfileButton() {
     CtrlAvatarButton()
 }
+
+/** How many lines a name or detail may take: two more with large text, where each line holds only a few words. */
+@Composable
+internal fun textLines(normal: Int): Int = if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f) normal + 2 else normal
 
 // ---------- Grouped lists (settings, profile, admin) ----------
 
@@ -319,7 +336,7 @@ fun RoundAction(
             // A long word that has to break ("Heruntergeladen" in a quarter of the row) breaks at a syllable, with a hyphen.
             style = MaterialTheme.typography.labelMedium.copy(hyphens = androidx.compose.ui.text.style.Hyphens.Auto),
             color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            maxLines = textLines(2), overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
     }
 }

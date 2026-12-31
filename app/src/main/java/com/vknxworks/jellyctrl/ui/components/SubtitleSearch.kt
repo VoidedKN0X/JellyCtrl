@@ -162,7 +162,7 @@ fun SubtitleSearchSheet(
                 Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 8.dp)) {
                     CtrlSectionLabel(stringResource(R.string.subs_search_title))
                     if (!title.isNullOrBlank()) {
-                        Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+                        Text(title, style = MaterialTheme.typography.titleMedium, maxLines = textLines(1), overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
                     }
                 }
             }
@@ -245,7 +245,7 @@ private fun ResultRow(sub: RemoteSubtitleInfo, downloading: Boolean, enabled: Bo
             Text(
                 sub.name ?: sub.comment ?: stringResource(R.string.unknown),
                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
-                maxLines = 2,
+                maxLines = textLines(2),
                 overflow = TextOverflow.Ellipsis,
             )
             val details = listOfNotNull(
@@ -255,7 +255,7 @@ private fun ResultRow(sub: RemoteSubtitleInfo, downloading: Boolean, enabled: Bo
                 sub.downloadCount?.takeIf { it > 0 }?.let { stringResource(R.string.subs_downloads_x, it) },
             ).joinToString(" · ")
             if (details.isNotBlank()) {
-                Text(details, style = CtrlType.Mono, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(details, style = CtrlType.Mono, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = textLines(1), overflow = TextOverflow.Ellipsis)
             }
             val tags = listOfNotNull(
                 if (sub.isHashMatch == true) stringResource(R.string.subs_tag_exact) to true else null,

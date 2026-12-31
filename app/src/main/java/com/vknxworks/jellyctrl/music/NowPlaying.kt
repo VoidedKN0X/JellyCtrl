@@ -1,5 +1,6 @@
 package com.vknxworks.jellyctrl.music
 
+import com.vknxworks.jellyctrl.ui.components.textLines
 import com.vknxworks.jellyctrl.ui.theme.pulseBackground
 import com.vknxworks.jellyctrl.ui.components.CtrlIconSquare
 import com.vknxworks.jellyctrl.ui.components.CtrlSectionLabel
@@ -168,7 +169,7 @@ fun NowPlayingScreen() {
                                 style = CtrlType.Label,
                                 color = CtrlColors.Text,
                                 textAlign = TextAlign.Center,
-                                maxLines = 1,
+                                maxLines = textLines(1),
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
@@ -182,8 +183,8 @@ fun NowPlayingScreen() {
                     ) { ArtImage(s.artworkUri, Modifier.fillMaxSize()) }
                     Spacer(Modifier.height(28.dp))
                     Column(Modifier.widthIn(max = 440.dp).fillMaxWidth()) {
-                        Text(s.title.orEmpty(), style = MaterialTheme.typography.headlineMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text(s.artist.orEmpty(), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(s.title.orEmpty(), style = MaterialTheme.typography.headlineMedium, maxLines = textLines(2), overflow = TextOverflow.Ellipsis)
+                        Text(s.artist.orEmpty(), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = textLines(1), overflow = TextOverflow.Ellipsis)
                         Spacer(Modifier.height(16.dp))
                         SeekBar(
                             positionMs = scrub ?: s.positionMs,
@@ -318,10 +319,10 @@ private fun QueueList(s: MusicState) {
                         e.title,
                         style = MaterialTheme.typography.bodyLarge,
                         color = if (current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
+                        maxLines = textLines(1),
                         overflow = TextOverflow.Ellipsis,
                     )
-                    e.artist?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    e.artist?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = textLines(1), overflow = TextOverflow.Ellipsis) }
                 }
                 if (!current) {
                     IconButton(onClick = { music.removeAt(i) }) { Icon(Icons.Outlined.Close, stringResource(R.string.remove_from_queue), tint = MaterialTheme.colorScheme.onSurfaceVariant) }

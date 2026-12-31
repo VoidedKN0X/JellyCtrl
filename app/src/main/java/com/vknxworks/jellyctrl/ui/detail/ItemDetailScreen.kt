@@ -1,4 +1,5 @@
 package com.vknxworks.jellyctrl.ui.detail
+import com.vknxworks.jellyctrl.ui.components.textLines
 import com.vknxworks.jellyctrl.ui.theme.EggKind
 import com.vknxworks.jellyctrl.ui.theme.rememberEgg
 
@@ -423,7 +424,7 @@ private fun Hero(item: BaseItemDto, client: JellyfinClient, wide: Boolean, width
                 Text(
                     item.name.orEmpty(),
                     style = if (wide) MaterialTheme.typography.displayLarge else MaterialTheme.typography.headlineLarge,
-                    maxLines = 3,
+                    maxLines = textLines(3),
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -457,7 +458,7 @@ private fun SquareHeader(item: BaseItemDto, client: JellyfinClient) {
             ArtImage(client.primaryImage(item, 700), Modifier.fillMaxSize(), placeholderText = item.name)
         }
         Spacer(Modifier.height(8.dp))
-        Text(item.name.orEmpty(), style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        Text(item.name.orEmpty(), style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center, maxLines = textLines(3), overflow = TextOverflow.Ellipsis)
         if (item.type == "MusicAlbum") {
             val artist = item.albumArtists.firstOrNull()
             Text(
@@ -675,12 +676,12 @@ private fun ActionsBlock(d: Detail, reload: () -> Unit) {
                 Icon(Icons.Outlined.Subtitles, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(audio?.label() ?: stringResource(R.string.default_audio), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(audio?.label() ?: stringResource(R.string.default_audio), style = MaterialTheme.typography.bodyMedium, maxLines = textLines(1), overflow = TextOverflow.Ellipsis)
                     Text(
                         sub?.let { stringResource(R.string.subtitles_x, it.label()) } ?: stringResource(R.string.subtitles_off),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
+                        maxLines = textLines(1),
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -849,11 +850,11 @@ private fun MoreSheet(
     }
 
     CtrlSheet(onDismissRequest = onDismiss) {
-        Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 12.dp)) {
             Text(
                 item.name.orEmpty(),
                 style = MaterialTheme.typography.titleLarge,
-                maxLines = 2,
+                maxLines = textLines(2),
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
             )
@@ -972,7 +973,7 @@ fun EpisodeRow(ep: BaseItemDto, client: JellyfinClient, onClick: () -> Unit, onP
                 Text(
                     ep.name.orEmpty(),
                     style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
-                    maxLines = 2,
+                    maxLines = textLines(2),
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
@@ -987,7 +988,7 @@ fun EpisodeRow(ep: BaseItemDto, client: JellyfinClient, onClick: () -> Unit, onP
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             ep.overview?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(it, style = MaterialTheme.typography.bodySmall, maxLines = textLines(2), overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -1051,13 +1052,13 @@ private fun TrackRow(d: Detail, index: Int, track: BaseItemDto, client: Jellyfin
                 track.name.orEmpty(),
                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
                 color = if (playing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
+                maxLines = textLines(1),
                 overflow = TextOverflow.Ellipsis,
             )
             val sub = if (isPlaylist) track.artists.joinToString().ifBlank { track.seriesName ?: track.productionYear?.toString() ?: "" }
             else track.artists.joinToString().takeIf { it != d.item.albumArtist } ?: ""
             if (sub.isNotBlank()) {
-                Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = textLines(1), overflow = TextOverflow.Ellipsis)
             }
         }
         if (playing) {

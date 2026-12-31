@@ -152,15 +152,6 @@ class OfflineProgressStore(dir: File, private val scope: CoroutineScope, keys: D
     val unreadable: StateFlow<Boolean> = kept.unreadable
     val mayStartEmpty: StateFlow<Boolean> = kept.mayStartEmpty
 
-    init {
-        kept.start()
-        scope.launch {
-            // Also when it only opens later.
-            _pending.first { it.isNotEmpty() }
-            scheduleSync()
-        }
-    }
-
     /** "Try again" after [unreadable]: reads the file once more. */
     fun reload() = kept.retry()
 
@@ -172,6 +163,15 @@ class OfflineProgressStore(dir: File, private val scope: CoroutineScope, keys: D
 
     /** When an item was last marked by hand in this run, per account and item. */
     private val byHand = ConcurrentHashMap<Pair<String, String>, Long>()
+
+    init {
+        kept.start()
+        scope.launch {
+            // Also when it only opens later.
+            _pending.first { it.isNotEmpty() }
+            scheduleSync()
+        }
+    }
 
     private fun known(p: PendingProgress) = ((if (p.heard) byHand else arrived)[p.accountKey to p.itemId] ?: Long.MIN_VALUE) >= p.at
 

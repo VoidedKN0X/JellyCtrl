@@ -957,4 +957,36 @@
     <string name="settings_unreadable_back">Back</string>
     <string name="settings_unreadable_failed">That didn\'t work.</string>
     <string name="error_change_redirected">Not carried out: the server sent this change on to another address (%1$s). Check the server address in JellyCtrl.</string>
+
+    <!-- What an account may do on the server -->
+    <string name="policy_is_administrator">Administrator</string>
+    <string name="policy_is_disabled">Account disabled</string>
+    <string name="policy_is_hidden">Hidden on sign-in screens</string>
+    <string name="policy_enable_collection_management">Can manage collections</string>
+    <string name="policy_enable_subtitle_management">Can edit subtitles</string>
+    <string name="policy_enable_lyric_management">Can edit lyrics</string>
+    <string name="policy_enable_user_preference_access">Can change own profile and settings</string>
+    <string name="policy_enable_remote_control_of_other_users">Can control other users\' devices</string>
+    <string name="policy_enable_shared_device_control">Can control shared devices</string>
+    <string name="policy_enable_remote_access">Can connect from outside the home network</string>
+    <string name="policy_enable_live_tv_access">Can watch Live TV</string>
+    <string name="policy_enable_live_tv_management">Can manage Live TV recordings</string>
+    <string name="policy_enable_media_playback">Can play media</string>
+    <string name="policy_enable_audio_playback_transcoding">Can play audio that the server has to convert</string>
+    <string name="policy_enable_video_playback_transcoding">Can play video that the server has to convert</string>
+    <string name="policy_enable_playback_remuxing">Can play video that is repackaged without re-encoding</string>
+    <string name="policy_force_remote_source_transcoding">Always convert remote sources such as Live TV</string>
+    <string name="policy_enable_content_deletion">Can delete media from all libraries</string>
+    <string name="policy_enable_content_downloading">Can download media</string>
+    <string name="policy_enable_sync_transcoding">Can download media that the server has to convert</string>
+    <string name="policy_enable_media_conversion">Can convert media</string>
+    <string name="policy_enable_all_devices">Can sign in on every device</string>
+    <string name="policy_enable_all_channels">Access to all channels</string>
+    <string name="policy_enable_public_sharing">Can share links publicly</string>
+    <string name="policy_max_parental_rating">Highest age rating</string>
+    <string name="policy_max_parental_sub_rating">Highest age sub-rating</string>
+    <string name="policy_invalid_login_attempt_count">Failed sign-ins so far</string>
+    <string name="policy_login_attempts_before_lockout">Failed sign-ins before lockout</string>
+    <string name="policy_max_active_sessions">Sessions allowed at the same time</string>
+    <string name="policy_remote_client_bitrate_limit">Bitrate limit outside the home network (bit/s)</string>
 </resources>

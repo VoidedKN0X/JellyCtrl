@@ -1,5 +1,6 @@
 package com.vknxworks.jellyctrl
 
+import com.vknxworks.jellyctrl.data.lock.SealNow
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.CancellationException
 import com.vknxworks.jellyctrl.data.api.setPlayed
@@ -80,6 +81,9 @@ class AppContainer(val context: Context) {
     /** The app lock's PIN, fingerprint key and the key that seals the saved sign-ins while locked. */
     val vault = LockVault(context, "jellyctrl")
 
+    /** Whether a sign-in that is saved now is sealed with the lock. Not while the lock is being turned off. */
+    private val sealNow = SealNow { vault.enabled }
+
     /**
      * Whether there is still a lock from before the PIN. While the settings can't be read that isn't known, and nothing is
      * shown until it is ([SettingsRepository.stored]). Read once, synchronously, so the app never shows unlocked for a
@@ -87,7 +91,7 @@ class AppContainer(val context: Context) {
      */
     val lockAtStart: Boolean = vault.enabled || runBlocking { runCatching { settings.current().appLock }.getOrDefault(false) }
 
-    val sessions = SessionManager(context, settings, http, vault, appScope)
+    val sessions = SessionManager(context, settings, http, vault, { sealNow() }, appScope)
 
     /**
      * The key that encrypts the app's own files at rest (the download list and the offline positions). Making
@@ -202,7 +206,7 @@ class AppContainer(val context: Context) {
      */
     suspend fun disableLock() {
         // Still on: sealed again at once. What can't be saved now either is sealed at the next unlock.
-        vault.turnOff(sealAgain = {
+        sealNow.turnOff(vault, sealAgain = {
             withContext(NonCancellable) {
                 runCatching { settings.update { it.copy(appLock = true) } }
                 runCatching { sessions.sealTokens() }

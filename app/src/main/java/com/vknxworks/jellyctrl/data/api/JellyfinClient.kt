@@ -5,9 +5,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNamingStrategy
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.decodeFromJsonElement
 import okhttp3.Call
 import okhttp3.Callback
@@ -49,6 +51,17 @@ val PlainJson: Json = Json {
 }
 
 /** [page]: a web page came instead of Jellyfin's answer, for example of a proxy or VPN in between. */
+/** What a refused request's answer says to a person: not a proxy's page, and of JSON only its own words. */
+internal fun refusalWords(text: String): String? {
+    val t = text.trim()
+    if (t.isEmpty() || t.startsWith("<")) return null
+    if (!t.startsWith("{") && !t.startsWith("[")) return t.take(300)
+    val o = runCatching { Json.parseToJsonElement(t) }.getOrNull() as? JsonObject ?: return null
+    fun word(e: JsonElement?) = (e as? JsonPrimitive)?.takeIf { it.isString }?.content?.ifBlank { null }
+    val errors = (o["errors"] as? JsonObject)?.values?.flatMap { it as? JsonArray ?: emptyList() }?.mapNotNull(::word).orEmpty()
+    return (errors.joinToString(" ").ifEmpty { null } ?: word(o["detail"]) ?: word(o["title"]) ?: word(o["Message"]) ?: word(o["message"]))?.take(300)
+}
+
 class ApiException(val code: Int, message: String, val page: Boolean = false) : IOException(message)
 
 /** A change went out, but no answer came: it may have been carried out. */
@@ -164,7 +177,7 @@ class JellyfinClient(
                     401 -> str(R.string.unauthorized_sign_in_again)
                     403 -> str(R.string.not_allowed_for_this_user)
                     404 -> str(R.string.not_found)
-                    else -> text.take(300).ifBlank { "HTTP ${resp.code}" }
+                    else -> refusalWords(text) ?: "HTTP ${resp.code}"
                 }
                 throw ApiException(resp.code, msg, page = text.trimStart().startsWith("<"))
             }

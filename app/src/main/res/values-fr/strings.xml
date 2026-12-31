@@ -944,4 +944,36 @@
     <string name="settings_unreadable_back">Retour</string>
     <string name="settings_unreadable_failed">Cela n\'a pas fonctionné.</string>
     <string name="error_change_redirected">Non effectué : le serveur a renvoyé cette modification vers une autre adresse (%1$s). Vérifiez l\'adresse du serveur dans JellyCtrl.</string>
+
+    <!-- What an account may do on the server -->
+    <string name="policy_is_administrator">Administrateur</string>
+    <string name="policy_is_disabled">Compte désactivé</string>
+    <string name="policy_is_hidden">Masqué sur les écrans de connexion</string>
+    <string name="policy_enable_collection_management">Peut gérer les collections</string>
+    <string name="policy_enable_subtitle_management">Peut modifier les sous-titres</string>
+    <string name="policy_enable_lyric_management">Peut modifier les paroles</string>
+    <string name="policy_enable_user_preference_access">Peut modifier son profil et ses réglages</string>
+    <string name="policy_enable_remote_control_of_other_users">Peut contrôler les appareils des autres utilisateurs</string>
+    <string name="policy_enable_shared_device_control">Peut contrôler les appareils partagés</string>
+    <string name="policy_enable_remote_access">Peut se connecter hors du réseau domestique</string>
+    <string name="policy_enable_live_tv_access">Peut regarder la TV en direct</string>
+    <string name="policy_enable_live_tv_management">Peut gérer les enregistrements de TV en direct</string>
+    <string name="policy_enable_media_playback">Peut lire les médias</string>
+    <string name="policy_enable_audio_playback_transcoding">Peut lire l\'audio que le serveur doit convertir</string>
+    <string name="policy_enable_video_playback_transcoding">Peut lire la vidéo que le serveur doit convertir</string>
+    <string name="policy_enable_playback_remuxing">Peut lire la vidéo changée de conteneur sans réencodage</string>
+    <string name="policy_force_remote_source_transcoding">Toujours convertir les sources distantes comme la TV en direct</string>
+    <string name="policy_enable_content_deletion">Peut supprimer des médias de toutes les médiathèques</string>
+    <string name="policy_enable_content_downloading">Peut télécharger des médias</string>
+    <string name="policy_enable_sync_transcoding">Peut télécharger des médias que le serveur doit convertir</string>
+    <string name="policy_enable_media_conversion">Peut convertir des médias</string>
+    <string name="policy_enable_all_devices">Peut se connecter sur tous les appareils</string>
+    <string name="policy_enable_all_channels">Accès à toutes les chaînes</string>
+    <string name="policy_enable_public_sharing">Peut partager des liens publiquement</string>
+    <string name="policy_max_parental_rating">Classification d\'âge max.</string>
+    <string name="policy_max_parental_sub_rating">Sous-classification max.</string>
+    <string name="policy_invalid_login_attempt_count">Échecs de connexion jusqu\'ici</string>
+    <string name="policy_login_attempts_before_lockout">Échecs de connexion avant blocage</string>
+    <string name="policy_max_active_sessions">Sessions simultanées autorisées</string>
+    <string name="policy_remote_client_bitrate_limit">Débit maximal hors du réseau domestique (bit/s)</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.vknxworks.jellyctrl.ui.livetv
 
+import com.vknxworks.jellyctrl.ui.components.textLines
 import com.vknxworks.jellyctrl.ui.theme.pulseBackground
 import android.widget.Toast
 import androidx.compose.foundation.clickable
@@ -134,7 +135,7 @@ private fun Channels() {
                     headlineContent = { Text(listOfNotNull(ch.channelNumber, ch.name).joinToString("  "), fontWeight = FontWeight.Medium) },
                     supportingContent = {
                         Column {
-                            Text(prog?.name ?: stringResource(R.string.no_guide_data), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(prog?.name ?: stringResource(R.string.no_guide_data), maxLines = textLines(1), overflow = TextOverflow.Ellipsis)
                             programProgress(prog)?.let { p ->
                                 CtrlProgressBar(progress = { p }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp), drawStopIndicator = {})
                             }
@@ -205,8 +206,8 @@ private fun Guide() {
                                             Icon(Icons.Filled.FiberManualRecord, stringResource(R.string.recording), Modifier.padding(start = 4.dp).size(10.dp), tint = Color.Red)
                                         }
                                     }
-                                    Text(p.name.orEmpty(), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                    p.episodeTitle?.let { Text(it, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                                    Text(p.name.orEmpty(), style = MaterialTheme.typography.bodyMedium, maxLines = textLines(2), overflow = TextOverflow.Ellipsis)
+                                    p.episodeTitle?.let { Text(it, style = MaterialTheme.typography.labelSmall, maxLines = textLines(1), overflow = TextOverflow.Ellipsis) }
                                 }
                             }
                         }

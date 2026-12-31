@@ -944,4 +944,36 @@
     <string name="settings_unreadable_back">Zurück</string>
     <string name="settings_unreadable_failed">Das hat nicht geklappt.</string>
     <string name="error_change_redirected">Nicht ausgeführt: Der Server hat diese Änderung an eine andere Adresse weitergeleitet (%1$s). Prüfe die Serveradresse in JellyCtrl.</string>
+
+    <!-- What an account may do on the server -->
+    <string name="policy_is_administrator">Administrator</string>
+    <string name="policy_is_disabled">Konto deaktiviert</string>
+    <string name="policy_is_hidden">Auf Anmeldebildschirmen verborgen</string>
+    <string name="policy_enable_collection_management">Darf Sammlungen verwalten</string>
+    <string name="policy_enable_subtitle_management">Darf Untertitel bearbeiten</string>
+    <string name="policy_enable_lyric_management">Darf Liedtexte bearbeiten</string>
+    <string name="policy_enable_user_preference_access">Darf eigenes Profil und eigene Einstellungen ändern</string>
+    <string name="policy_enable_remote_control_of_other_users">Darf Geräte anderer Benutzer steuern</string>
+    <string name="policy_enable_shared_device_control">Darf gemeinsam genutzte Geräte steuern</string>
+    <string name="policy_enable_remote_access">Darf sich von außerhalb des Heimnetzes verbinden</string>
+    <string name="policy_enable_live_tv_access">Darf Live-TV ansehen</string>
+    <string name="policy_enable_live_tv_management">Darf Live-TV-Aufnahmen verwalten</string>
+    <string name="policy_enable_media_playback">Darf Medien abspielen</string>
+    <string name="policy_enable_audio_playback_transcoding">Darf Audio abspielen, das der Server umwandeln muss</string>
+    <string name="policy_enable_video_playback_transcoding">Darf Videos abspielen, die der Server umwandeln muss</string>
+    <string name="policy_enable_playback_remuxing">Darf Videos abspielen, die ohne Neukodierung umverpackt werden</string>
+    <string name="policy_force_remote_source_transcoding">Entfernte Quellen wie Live-TV immer umwandeln</string>
+    <string name="policy_enable_content_deletion">Darf Medien aus allen Mediatheken löschen</string>
+    <string name="policy_enable_content_downloading">Darf Medien herunterladen</string>
+    <string name="policy_enable_sync_transcoding">Darf Medien herunterladen, die der Server umwandeln muss</string>
+    <string name="policy_enable_media_conversion">Darf Medien umwandeln</string>
+    <string name="policy_enable_all_devices">Darf sich auf jedem Gerät anmelden</string>
+    <string name="policy_enable_all_channels">Zugriff auf alle Kanäle</string>
+    <string name="policy_enable_public_sharing">Darf Links öffentlich teilen</string>
+    <string name="policy_max_parental_rating">Max. Altersfreigabe</string>
+    <string name="policy_max_parental_sub_rating">Max. Altersunterstufe</string>
+    <string name="policy_invalid_login_attempt_count">Fehlgeschlagene Anmeldungen bisher</string>
+    <string name="policy_login_attempts_before_lockout">Fehlgeschlagene Anmeldungen bis zur Sperre</string>
+    <string name="policy_max_active_sessions">Erlaubte gleichzeitige Sitzungen</string>
+    <string name="policy_remote_client_bitrate_limit">Bitratenlimit außerhalb des Heimnetzes (Bit/s)</string>
 </resources>

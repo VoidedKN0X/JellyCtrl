@@ -1,5 +1,6 @@
 package com.vknxworks.jellyctrl.ui.auth
 
+import com.vknxworks.jellyctrl.ui.components.textLines
 import com.vknxworks.jellyctrl.ui.theme.pulseBackground
 import com.vknxworks.jellyctrl.ui.components.CtrlTextField
 import com.vknxworks.jellyctrl.ui.components.CtrlSectionLabel
@@ -244,7 +245,7 @@ private fun LoginStep(vm: ServerSetupViewModel, onDone: () -> Unit) {
         )
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(server.url, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(server.url, style = MaterialTheme.typography.bodyMedium, maxLines = textLines(1), overflow = TextOverflow.Ellipsis)
             Text(
                 if (secure) stringResource(R.string.jellyfin_x_encrypted_connection, server.info.version.orEmpty())
                 else stringResource(R.string.not_encrypted_http_your_password_is),
@@ -281,7 +282,7 @@ private fun LoginStep(vm: ServerSetupViewModel, onDone: () -> Unit) {
                         }
                     }
                     Spacer(Modifier.height(6.dp))
-                    Text(u.name.orEmpty(), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                    Text(u.name.orEmpty(), style = MaterialTheme.typography.labelMedium, maxLines = textLines(1), overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                 }
             }
         }
