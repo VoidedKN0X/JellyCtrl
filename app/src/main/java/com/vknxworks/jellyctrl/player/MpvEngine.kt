@@ -187,6 +187,8 @@ class MpvEngine(
         mpv.setPropertyBoolean("pause", false)
         setAuthFor(request.url)
         mpv.command(arrayOf("loadfile", request.url, "replace"))
+        // Once more: at the end of a film mpv pauses by itself, and can still do so between the line above and this command.
+        mpv.setPropertyBoolean("pause", false)
     }
 
     private fun onFileLoaded(request: LoadRequest) {
