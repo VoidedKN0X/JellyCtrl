@@ -140,7 +140,7 @@ class PlayerViewModel(
     private val skippedSegments = mutableSetOf<String>()
     private var engineOverride: PlayerEngineChoice? = null
     private var triedFallback = false
-    /** Where the film was to go on, until the player has a place of its own. */
+    /** Where the film was to go on: after loading, or after the last jump. */
     private var startedAt = 0L
     private var reportedStart = false
     private var loadJob: Job? = null
@@ -332,14 +332,14 @@ class PlayerViewModel(
             "Unpause" -> syncTimed = viewModelScope.launch {
                 val wait = at - System.currentTimeMillis()
                 if (wait > 0) {
-                    if (target != null && kotlin.math.abs(position() - target) > SYNC_TOLERANCE_MS) _engine.value?.seekTo(target)
+                    if (target != null && kotlin.math.abs(position() - target) > SYNC_TOLERANCE_MS) jump(target)
                     // At most 10 s, like Pause: before the first clock measurement, or with a phone clock that is
                     // minutes off, the wait could otherwise leave this phone paused while the group plays.
                     delay(wait.coerceAtMost(10_000))
                 } else if (target != null) {
                     // Late: go to where the group is by now.
                     val nowAt = target - wait
-                    if (kotlin.math.abs(position() - nowAt) > SYNC_TOLERANCE_MS) _engine.value?.seekTo(nowAt)
+                    if (kotlin.math.abs(position() - nowAt) > SYNC_TOLERANCE_MS) jump(nowAt)
                 }
                 _engine.value?.play()
             }
@@ -347,11 +347,11 @@ class PlayerViewModel(
                 val wait = at - System.currentTimeMillis()
                 if (wait > 0) delay(wait.coerceAtMost(10_000))
                 _engine.value?.pause()
-                if (target != null && kotlin.math.abs(position() - target) > SYNC_TOLERANCE_MS) _engine.value?.seekTo(target)
+                if (target != null && kotlin.math.abs(position() - target) > SYNC_TOLERANCE_MS) jump(target)
             }
             "Seek" -> {
                 _engine.value?.pause()
-                if (target != null) _engine.value?.seekTo(target)
+                if (target != null) jump(target)
                 // The group waits until every phone says it is ready at the new position.
                 syncReadyOwed = true
                 syncReadyNotBefore = android.os.SystemClock.elapsedRealtime() + 700
@@ -644,21 +644,29 @@ class PlayerViewModel(
             return
         }
         if (e.state.value.ended) {
-            startedAt = 0
-            e.seekTo(0); e.play()
+            jump(0); e.play()
         } else if (e.state.value.playWhenReady) e.pause() else e.play()
     }
 
-    private fun place(): Long = _engine.value?.state?.value?.positionMs?.takeIf { it > 0 } ?: startedAt
+    /** Where the film is. Until it really plays there, and when the server refused the part it was to go on with, where it was to go on. */
+    private fun place(): Long {
+        val e = _engine.value
+        if (!reportedStart || (e as? MpvEngine)?.partRefused == true) return startedAt
+        return e?.state?.value?.positionMs?.takeIf { it > 0 } ?: startedAt
+    }
+
+    private fun jump(ms: Long) {
+        startedAt = ms.coerceAtLeast(0)
+        _engine.value?.seekTo(ms)
+    }
 
     fun seekTo(ms: Long) {
-        startedAt = 0
         if (syncActive) {
             // The whole group seeks: the server tells every phone, this one included.
             syncRequest { requestSeek(ms.coerceAtLeast(0).msToTicks()) }
             return
         }
-        _engine.value?.seekTo(ms)
+        jump(ms)
         sendProgress()
     }
 
@@ -967,7 +975,7 @@ class PlayerViewModel(
     }
 
     /**
-     * mpv calls it the end of the film, too, when the server breaks off for good. Far before the end it's an error:
+     * mpv calls it the end of the film, too, when the server breaks off for good or refuses a part of the file. Far before the end it's an error:
      * nothing is over, and the next one doesn't start. Live TV and anything without a known length just end.
      */
     private suspend fun brokeOff(pb: ResolvedPlayback): Boolean {
@@ -1043,12 +1051,11 @@ class PlayerViewModel(
             val e = _engine.value ?: continue
             val st = e.state.value
             if (playback == null || loading) continue
-            if (st.positionMs > 0) startedAt = 0
 
             sleepAt?.let { at -> if (android.os.SystemClock.elapsedRealtime() >= at) sleepNow() }
             if (syncActive) syncTick(st)
 
-            if (!reportedStart && !st.buffering && st.durationMs > 0 || !reportedStart && st.positionMs > 0) {
+            if (!reportedStart && !st.ended && (!st.buffering && st.durationMs > 0 || st.positionMs > 0)) {
                 reportedStart = true
                 report(PlayReports.Kind.START) { reportStart(it) }
             }
@@ -1178,7 +1185,6 @@ class PlayerViewModel(
 
     private fun reportStop() {
         if (!reportedStart) return
-        reportedStart = false
         val pb = playback
         report(
             PlayReports.Kind.STOP,
@@ -1187,6 +1193,8 @@ class PlayerViewModel(
                 pb?.source?.liveStreamId?.let { closeLiveStream(it) }
             },
         ) { reportStopped(it) }
+        // After the report: it says where the film is, which is only known while it plays.
+        reportedStart = false
     }
 
     override fun onCleared() {

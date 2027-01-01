@@ -89,8 +89,13 @@ class MpvEngine(
     }
 
     @Volatile private var lastError: String? = null
+
+    /** The server said it can send a part of the file and then didn't. mpv only says so in its log, and calls it the end. */
+    @Volatile var partRefused = false
+        private set
     private val logObserver = object : MPVLib.LogObserver {
         override fun logMessage(prefix: String, level: Int, text: String) {
+            if (level <= MPVLib.MpvLogLevel.MPV_LOG_LEVEL_ERROR && ("unexpected reply with offset" in text || "ignored range request" in text)) partRefused = true
             // The network library's first line is the reason; after it comes advice for mpv's command line.
             if (level <= MPVLib.MpvLogLevel.MPV_LOG_LEVEL_ERROR && lastError?.startsWith("curl:") != true) {
                 lastError = JellyfinClient.redact("$prefix: ${text.trim()}")
@@ -158,6 +163,7 @@ class MpvEngine(
         }
         pending = request
         lastError = null
+        partRefused = false
         _state.value = EngineState()
         mpv.setPropertyString("start", if (request.startMs > 0) "%.3f".format(java.util.Locale.US, request.startMs / 1000.0) else "none")
         mpv.setPropertyBoolean("pause", false)
