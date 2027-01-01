@@ -125,7 +125,7 @@ class MpvEngine(
             setOptionString("sub-font", "Roboto")
             setOptionString("sub-scale-with-window", "yes")
             setOptionString("sub-use-margins", "no")
-            setOptionString("user-agent", "JellyCtrl mpv")
+            setOptionString("user-agent", USER_AGENT)
             // No user scripts, no youtube-dl hook, and playlists fetched from the network can't point at local files.
             setOptionString("load-scripts", "no")
             setOptionString("ytdl", "no")
@@ -324,6 +324,9 @@ class MpvEngine(
     }
 
     companion object {
+        /** Also the name of the looks ahead at what mpv is going to open. */
+        const val USER_AGENT = "JellyCtrl mpv"
+
         private val USER_CA_DIR = File("/data/misc/user/0/cacerts-added")
         private const val PEM_BEGIN = "-----BEGIN CERTIFICATE-----"
         private const val PEM_END = "-----END CERTIFICATE-----"

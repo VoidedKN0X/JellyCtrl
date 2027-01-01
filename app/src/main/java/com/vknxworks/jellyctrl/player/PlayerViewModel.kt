@@ -531,7 +531,10 @@ class PlayerViewModel(
      */
     private suspend fun finalUrlForMpv(url: String, subtitle: Boolean = false): MpvUrl {
         if (mpvAuthHeader(url) == null) return MpvUrl.Final(url)
-        val noRedirects = c.http.newBuilder().followRedirects(false).followSslRedirects(false).build()
+        // Under mpv's own name: the server tells conversions apart by it too, and would start a second one of a live list.
+        val noRedirects = c.http.newBuilder().followRedirects(false).followSslRedirects(false)
+            .addInterceptor { it.proceed(it.request().newBuilder().header("User-Agent", MpvEngine.USER_AGENT).build()) }
+            .build()
         var current = url
         repeat(MAX_MPV_REDIRECTS) {
             val from = current
