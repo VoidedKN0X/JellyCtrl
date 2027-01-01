@@ -1,5 +1,9 @@
 package com.vknxworks.jellyctrl.data.api
 
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
@@ -39,5 +43,17 @@ class ChangesTest {
         assertThrows(LeftOutException::class.java) { j("""{"Policy":{}}""").policy() }
         assertThrows(LeftOutException::class.java) { j("""{"Policy":{"IsAdministrator":true}}""").configuration() }
         assertThrows(LeftOutException::class.java) { changedOnto(before, with("""{"IsAdministrator":false}"""), j("{}")) }
+    }
+
+    /** Another General setting changed: the log's days stay as they are, with and without a limit. */
+    @Test fun theLogsDaysAreAlwaysSent() {
+        fun saved(server: String): JsonElement? {
+            val before = withoutDefaults(Json.parseToJsonElement(server).jsonObject)
+            val edited = JsonObject(before + ("ServerName" to JsonPrimitive("New")))
+            return changedOnto(before, edited, withoutDefaults(Json.parseToJsonElement(server).jsonObject))["ActivityLogRetentionDays"]
+        }
+        assertEquals(JsonNull, saved("""{"ServerName":"Old"}"""))
+        assertEquals(JsonPrimitive(30), saved("""{"ServerName":"Old","ActivityLogRetentionDays":30}"""))
+        assertEquals(JsonObject(emptyMap()), withoutDefaults(JsonObject(emptyMap())))
     }
 }

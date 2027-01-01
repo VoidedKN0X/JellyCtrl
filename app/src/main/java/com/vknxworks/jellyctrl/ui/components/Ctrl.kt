@@ -723,7 +723,7 @@ fun CtrlSheet(
         onDismissRequest = onDismissRequest,
         // No border here: ModalBottomSheet applies this modifier before its own offset, so a border
         // would be drawn in the wrong place (a grey box across the sheet). The scrim separates it.
-        modifier = modifier,
+        modifier = modifier.then(panelTop()),
         shape = CtrlShapes.SheetTop,
         containerColor = CtrlColors.Surface,
         contentColor = CtrlColors.Text,

@@ -1,5 +1,6 @@
 package com.vknxworks.jellyctrl.data.api
 
+import kotlinx.serialization.json.JsonNull
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonArray
@@ -63,7 +64,11 @@ suspend fun JellyfinClient.changeUserConfiguration(changes: Map<String, Any?>) =
 }
 
 /** The server's settings, all ("") or one section. */
-suspend fun JellyfinClient.config(section: String): JsonObject = if (section.isEmpty()) serverConfig() else namedConfig(section)
+suspend fun JellyfinClient.config(section: String): JsonObject = if (section.isEmpty()) withoutDefaults(serverConfig()) else namedConfig(section)
+
+/** Jellyfin leaves out what has no value, and takes 30 days when the log's days are missing in what it gets. So they are always sent. */
+internal fun withoutDefaults(general: JsonObject): JsonObject =
+    if (general.isEmpty()) general else JsonObject(mapOf("ActivityLogRetentionDays" to JsonNull) + general)
 
 /** Gives back what was saved. */
 suspend fun JellyfinClient.saveConfig(section: String, before: JsonObject, after: JsonObject): JsonObject {

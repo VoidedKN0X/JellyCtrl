@@ -470,7 +470,7 @@ fun AdminKeysScreen() {
                 MessageView(Icons.Outlined.Info, stringResource(R.string.no_api_keys), stringResource(R.string.keys_let_other_apps_and_scripts))
                 return@LoadContent
             }
-            LazyColumn(Modifier.fillMaxSize()) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
                 items(keys, key = { it.accessToken }) { k ->
                     CtrlListItem(
                         headlineContent = { Text(k.appName ?: stringResource(R.string.key)) },
@@ -566,7 +566,12 @@ fun AdminConfigScreen(section: String, title: String) {
                         modifier = Modifier.padding(16.dp),
                     )
                 }
-                JsonFieldsEditor(cfg, onChange = { k, v -> edited = cfg.with(k, v) }, unfinished = unfinished)
+                JsonFieldsEditor(
+                    LeftOut.shown(section, cfg),
+                    onChange = { k, v -> edited = cfg.with(k, v) },
+                    unfinished = unfinished,
+                    hidden = LeftOut.KEPT,
+                )
             }
         }
     }

@@ -9,7 +9,7 @@ import kotlinx.serialization.json.JsonPrimitive
 
 // ---------- system ----------
 
-suspend fun JellyfinClient.systemInfo(): SystemInfo = get("System/Info")
+suspend fun JellyfinClient.systemInfo(): SystemInfo = get<SystemInfo>("System/Info").also { serverVersion = it.version ?: serverVersion }
 suspend fun JellyfinClient.restartServer() = postUnit("System/Restart")
 suspend fun JellyfinClient.shutdownServer() = postUnit("System/Shutdown")
 

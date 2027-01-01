@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -377,7 +378,7 @@ private fun Hero(items: List<BaseItemDto>, client: JellyfinClient) {
                                 if (item.type == "Movie") formatRuntime(item.runTimeTicks) else item.childCount?.let { pluralStringResource(R.plurals.count_seasons, it, it) },
                             ),
                         )
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             CtrlButton(
                                 stringResource(R.string.play),
                                 onClick = { nav.play(item) },

@@ -9,10 +9,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -52,6 +54,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.vknxworks.jellyctrl.container
+import com.vknxworks.jellyctrl.data.api.isAtLeast
 import com.vknxworks.jellyctrl.data.api.adminSetPassword
 import com.vknxworks.jellyctrl.data.api.allUsers
 import com.vknxworks.jellyctrl.data.api.createUser
@@ -104,7 +107,7 @@ fun AdminUsersScreen() {
         floating = { ExtendedFloatingActionButton(shape = com.vknxworks.jellyctrl.ui.theme.CtrlShapes.MainButton, containerColor = com.vknxworks.jellyctrl.ui.theme.CtrlColors.Accent, contentColor = com.vknxworks.jellyctrl.ui.theme.CtrlColors.OnAccent, elevation = androidx.compose.material3.FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp), onClick = { creating = true }, icon = { Icon(Icons.Outlined.Add, stringResource(R.string.add_user)) }, text = { Text(stringResource(R.string.add_user)) }) },
     ) {
         LoadContent(loader) { users ->
-            LazyColumn(Modifier.fillMaxSize()) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
                 items(users, key = { it.id }) { u ->
                     CtrlListItem(
                         headlineContent = { Text(u.name.orEmpty()) },
@@ -202,7 +205,8 @@ fun AdminUserScreen(id: String) {
                     singleLine = true, keyboardOptions = AsTyped,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 )
-                Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Under each other when a large text leaves no room for both.
+                FlowRow(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(enabled = unfinished.isEmpty() && !saving, onClick = {
                         saving = true
                         actions.run(str(R.string.saved)) {
@@ -245,8 +249,10 @@ fun AdminUserScreen(id: String) {
                 }
 
                 SectionTitle(stringResource(R.string.permissions))
+                // Jellyfin leaves these out when there is no limit. Servers before 10.11 don't know the second.
+                val limits = listOfNotNull("MaxParentalRating", "MaxParentalSubRating".takeIf { isAtLeast(client.serverVersion, 10, 11) })
                 JsonFieldsEditor(
-                    JsonObject(mapOf("MaxParentalRating" to JsonNull) + p), // Jellyfin leaves it out when there is no limit
+                    JsonObject(limits.associateWith { JsonNull } + p),
                     onChange = { k, v -> policy = p.with(k, v) },
                     unfinished = unfinished,
                     hidden = setOf(

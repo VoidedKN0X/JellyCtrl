@@ -33,7 +33,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -98,7 +98,8 @@ fun LiveTvScreen() {
         topBar = {
             Column {
                 ScreenTopBar(stringResource(R.string.live_tv))
-                PrimaryTabRow(selectedTabIndex = tab) {
+                // Each tab as wide as its word, and the row scrolls: four equal ones broke "Enregistrés" and, with a large text, every word.
+                PrimaryScrollableTabRow(selectedTabIndex = tab, edgePadding = 8.dp) {
                     listOf(stringResource(R.string.channels), stringResource(R.string.guide), stringResource(R.string.recorded), stringResource(R.string.scheduled)).forEachIndexed { i, t ->
                         Tab(tab == i, onClick = { tab = i }, text = { Text(t) })
                     }

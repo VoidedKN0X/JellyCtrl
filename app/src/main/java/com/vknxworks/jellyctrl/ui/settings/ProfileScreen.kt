@@ -342,7 +342,7 @@ fun AccountsScreen() {
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState())) {
             accounts.groupBy { it.serverName to it.serverUrl }.forEach { (server, list) ->
-                val footer = if (server.second.startsWith("http://", true)) "${server.second}  ·  Not encrypted (HTTP)" else server.second
+                val footer = if (server.second.startsWith("http://", true)) "${server.second}  ·  ${stringResource(R.string.not_encrypted_http)}" else server.second
                 Group(server.first, footer = footer) {
                     list.forEach { a ->
                         val isActive = a.key == active?.account?.key

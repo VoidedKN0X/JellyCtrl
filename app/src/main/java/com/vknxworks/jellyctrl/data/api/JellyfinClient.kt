@@ -50,7 +50,6 @@ val PlainJson: Json = Json {
     isLenient = true
 }
 
-/** [page]: a web page came instead of Jellyfin's answer, for example of a proxy or VPN in between. */
 /** What a refused request's answer says to a person: not a proxy's page, and of JSON only its own words. */
 internal fun refusalWords(text: String): String? {
     val t = text.trim()
@@ -62,6 +61,13 @@ internal fun refusalWords(text: String): String? {
     return (errors.joinToString(" ").ifEmpty { null } ?: word(o["detail"]) ?: word(o["title"]) ?: word(o["Message"]) ?: word(o["message"]))?.take(300)
 }
 
+/** Whether a server's [version], such as "10.11.0", is [major].[minor] or newer. Not when it isn't known. */
+internal fun isAtLeast(version: String?, major: Int, minor: Int): Boolean {
+    val (a, b) = version?.trim()?.split('.', '-')?.let { v -> (v.getOrNull(0)?.toIntOrNull() ?: return false) to (v.getOrNull(1)?.toIntOrNull() ?: 0) } ?: return false
+    return a > major || a == major && b >= minor
+}
+
+/** [page]: a web page came instead of Jellyfin's answer, for example of a proxy or VPN in between. */
 class ApiException(val code: Int, message: String, val page: Boolean = false) : IOException(message)
 
 /** A change went out, but no answer came: it may have been carried out. */
@@ -81,6 +87,9 @@ class JellyfinClient(
 ) {
     val baseUrl: String = normalizeBaseUrl(baseUrl)
     private val base: HttpUrl = this.baseUrl.toHttpUrl()
+
+    /** What the server last said its version is; null until it was asked. */
+    @Volatile var serverVersion: String? = null
 
     val authHeader: String
         get() = buildString {

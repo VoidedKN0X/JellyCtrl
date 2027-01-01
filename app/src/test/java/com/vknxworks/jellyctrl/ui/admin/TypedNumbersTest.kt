@@ -1,6 +1,7 @@
 package com.vknxworks.jellyctrl.ui.admin
 
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -20,13 +21,23 @@ class TypedNumbersTest {
 
     @Test fun aLimitCanBeTakenAwayAgain() {
         assertEquals(JsonNull, TypedNumbers.optional(""))
-        assertEquals(JsonPrimitive(13L), TypedNumbers.optional("13"))
-        assertNull(TypedNumbers.optional("-"))
+        assertEquals(JsonNull, TypedNumbers.optional("  "))
+        assertEquals(JsonPrimitive(13), TypedNumbers.optional("13"))
+        assertEquals(JsonPrimitive(0), TypedNumbers.optional(" 0 "))
+        for (t in listOf("-", "sixteen", "1a", "7.5", "7,5", "99999999999")) assertNull(t, TypedNumbers.optional(t))
     }
 
     @Test fun aCommaBeginsTheNextWord() {
         assertEquals(listOf("10.0.0.9"), TypedNumbers.words("10.0.0.9,"))
         assertEquals(listOf("10.0.0.9", "10.0.0.8"), TypedNumbers.words("10.0.0.9, 10.0.0.8"))
         assertEquals(listOf("a b", "c"), TypedNumbers.words("a b\nc,"))
+    }
+
+    /** What a server leaves out is shown as not set, and what it sent stays as it is. */
+    @Test fun whatJellyfinLeavesOutIsShown() {
+        val sent = JsonObject(mapOf("LoginDisclaimer" to JsonPrimitive("Hello"), "SplashscreenEnabled" to JsonPrimitive(false)))
+        assertEquals(JsonObject(sent + ("CustomCss" to JsonNull)), LeftOut.shown("branding", sent))
+        assertEquals(sent, LeftOut.shown("network", sent))
+        assertEquals(JsonObject(emptyMap()), LeftOut.shown("branding", JsonObject(emptyMap())))
     }
 }

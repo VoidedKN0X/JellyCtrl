@@ -178,7 +178,7 @@ fun ColumnScope.JsonFieldsEditor(obj: JsonObject, onChange: (String, JsonElement
                 TypedField(
                     value = value.contentOrNull.orEmpty(),
                     worth = TypedNumbers::optional,
-                    taken = TypedNumbers::mayBeOne,
+                    taken = { true },
                     onMissing = { if (it) unfinished[key] = true else unfinished.remove(key) },
                     onChange = { onChange(key, it) },
                     label = nameOf(key),
@@ -188,11 +188,12 @@ fun ColumnScope.JsonFieldsEditor(obj: JsonObject, onChange: (String, JsonElement
             // "Not set" and a text are one field: it mustn't become another one at the first letter.
             value is JsonPrimitive && (value is JsonNull || value.isString) && isSecretKey(key) ->
                 SecretField(key, value.contentOrNull.orEmpty()) { onChange(key, JsonPrimitive(it)) }
-            value is JsonPrimitive && (value is JsonNull || value.isString) -> {
+            value is JsonPrimitive && (value is JsonNull && key in OPTIONAL_TEXTS || value.isString) -> {
                 val text = value.contentOrNull.orEmpty()
+                val wasNull = remember { value is JsonNull }
                 CtrlTextField(
                     value = text,
-                    onValueChange = { onChange(key, JsonPrimitive(it)) },
+                    onValueChange = { onChange(key, if (it.isEmpty() && wasNull) JsonNull else JsonPrimitive(it)) },
                     label = { Text(nameOf(key)) },
                     placeholder = if (value is JsonNull) { { Text(stringResource(R.string.not_set)) } } else null,
                     singleLine = text.length < 80,
@@ -200,6 +201,16 @@ fun ColumnScope.JsonFieldsEditor(obj: JsonObject, onChange: (String, JsonElement
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 )
             }
+            // Of a setting this app doesn't know, nothing says whether it is a text or a number.
+            value is JsonNull ->
+                CtrlTextField(
+                    value = stringResource(R.string.not_set),
+                    onValueChange = {},
+                    label = { Text(nameOf(key)) },
+                    enabled = false,
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                )
             value is JsonArray && value.all { it is JsonPrimitive && it.isString } -> {
                 TypedField(
                     value = value.joinToString(", ") { (it as JsonPrimitive).content },
@@ -257,8 +268,34 @@ private fun <T : JsonElement> TypedField(
 /** Addresses, paths, codes and user names: the keyboard mustn't turn them into words it knows. */
 internal val AsTyped = KeyboardOptions(autoCorrectEnabled = false)
 
-/** Numbers that may be left empty, which means no limit. Without a value they look like a text. */
-private val OPTIONAL_NUMBERS = setOf("MaxParentalRating", "MaxParentalSubRating")
+/** Whole numbers that may be left empty, which means no limit, or that Jellyfin decides. Without a value they look like a text. */
+private val OPTIONAL_NUMBERS = setOf("MaxParentalRating", "MaxParentalSubRating", "ActivityLogRetentionDays", "GuideDays")
+
+/** Texts Jellyfin may have no value for. */
+private val OPTIONAL_TEXTS = setOf(
+    "MetadataPath", "PreferredMetadataLanguage", "MetadataCountryCode", "ServerName", "UICulture", "CachePath",
+    "TranscodingTempPath", "FallbackFontPath", "VaapiDevice", "QsvDevice",
+    "EncoderPreset", "HardwareAccelerationType", "OpenclDevice",
+    "BaseUrl", "CertificatePath",
+    "RecordingPath", "MovieRecordingPath", "SeriesRecordingPath", "RecordingPostProcessor", "RecordingPostProcessorArguments",
+    "LoginDisclaimer", "CustomCss",
+)
+
+/** Settings that Jellyfin leaves out of its answer while they have no value, by page. Shown as "not set", and sent only once something was typed. */
+internal object LeftOut {
+    private val KEYS = mapOf(
+        "" to listOf("ActivityLogRetentionDays", "CachePath"),
+        "encoding" to listOf("TranscodingTempPath", "FallbackFontPath"),
+        "livetv" to listOf("GuideDays", "RecordingPath", "MovieRecordingPath", "SeriesRecordingPath", "RecordingPostProcessor"),
+        "branding" to listOf("LoginDisclaimer", "CustomCss"),
+    )
+
+    /** Jellyfin keeps these itself: it refuses everything when the first one changes, and the others only tell something. */
+    val KEPT = setOf("EncoderAppPath", "EncoderAppPathDisplay", "SplashscreenLocation")
+
+    fun shown(section: String, config: JsonObject): JsonObject =
+        if (config.isEmpty()) config else JsonObject(KEYS[section].orEmpty().associateWith { JsonNull } + config)
+}
 
 /** What a text field's words are worth, read at every key. */
 internal object TypedNumbers {
@@ -271,7 +308,8 @@ internal object TypedNumbers {
         return t.toLongOrNull()?.let { JsonPrimitive(it) } ?: t.toDoubleOrNull()?.let { JsonPrimitive(it) }
     }
 
-    fun optional(text: String): JsonPrimitive? = if (text.isBlank()) JsonNull else one(text)
+    /** A whole number or nothing; 0 is a number. What is neither is worth nothing and keeps the page from saving. */
+    fun optional(text: String): JsonPrimitive? = if (text.isBlank()) JsonNull else text.trim().toIntOrNull()?.let { JsonPrimitive(it) }
 
     fun words(text: String): List<String> = text.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() }
 }
