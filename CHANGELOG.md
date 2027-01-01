@@ -4,6 +4,17 @@ What changed in each JellyCtrl release. Every release on the [Releases page](htt
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.18.11 (2027-01-01)
+
+Not checked on a phone yet.
+
+### Security
+- **The mpv player's libraries are updated. Please install this update if you play films from others, or subtitles from the internet.** The ones in JellyCtrl 0.18.10 and earlier had faults with which a subtitle or video file that someone made for it could write outside the memory it was given: at the least the app ends, at worst such a file could run its own code inside JellyCtrl. libass, which draws subtitles, goes from 0.17.4 to 0.17.5 (GHSA-5gf7-wjfm-vmvm, GHSA-pjjp-65r7-ppgm), and FFmpeg, which reads films, from 8.1 to 9.0.2 (CVE-2026-8461, CVE-2026-30999). mpv itself goes from 0.41.0 to 0.42.0.
+- mpv writes only its errors to the phone's own log now. Before, it also wrote there what was played and from which address.
+
+### Changed
+- mpv gets films from your server with another library (curl). As before, it only trusts the certificate authorities the phone trusts, and JellyCtrl only gives it your sign-in for your own server.
+
 ## v0.18.10 (2027-01-01)
 
 Checked before this release was published, with a made-up Jellyfin server that leaves settings without a value out of its answers and takes numbers the way Jellyfin does, test builds shrunk like the released ones, and without a crash. No real Jellyfin server was tried. **On a Samsung Galaxy S9:** the days the activity log is kept, typed as 7 and saved, emptied again and then sent as "no limit", and "x1", which can't be saved; the text on the sign-in page, saved and still there after a restart; a user's second age limit, saved and still there after a restart; the PIN page in German on its side at twice the text size, where every digit was on the screen, a wrong PIN was refused, and the phone was turned in the middle of typing; and the update from 0.18.9 with the app lock on, where the PIN and the sign-in stayed, a wrong PIN, another PIN, and the lock off and on again. **On an Android emulator:** the guide's days and the log's days as 7, 0, 7.5, "x1" and empty, and both age limits the same way, where only whole numbers and nothing at all reached the server; the folders and texts filled in and emptied again; an older server, where the second age limit isn't shown; and a list from the bottom at 18 sizes around the height of the screen, which answered taps and "Back" each time. The panels and menus of the server's pages were looked at in German at twice the text size.
