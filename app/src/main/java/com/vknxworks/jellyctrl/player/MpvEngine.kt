@@ -91,7 +91,10 @@ class MpvEngine(
     @Volatile private var lastError: String? = null
     private val logObserver = object : MPVLib.LogObserver {
         override fun logMessage(prefix: String, level: Int, text: String) {
-            if (level <= MPVLib.MpvLogLevel.MPV_LOG_LEVEL_ERROR) lastError = JellyfinClient.redact("$prefix: ${text.trim()}")
+            // The network library's first line is the reason; after it comes advice for mpv's command line.
+            if (level <= MPVLib.MpvLogLevel.MPV_LOG_LEVEL_ERROR && lastError?.startsWith("curl:") != true) {
+                lastError = JellyfinClient.redact("$prefix: ${text.trim()}")
+            }
         }
     }
 

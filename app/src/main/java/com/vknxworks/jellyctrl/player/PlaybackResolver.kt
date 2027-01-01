@@ -30,6 +30,8 @@ data class ResolvedPlayback(
     val audioOrdinal: Int?,
     val subtitle: SubSelection,
     val offline: Boolean = false,
+    /** mpv would take the sign-in to another server with this one, so it isn't tried. */
+    val notForMpv: Boolean = false,
 ) {
     val audioStreams: List<MediaStream> get() = source.mediaStreams.filter { it.type == "Audio" }
     val subtitleStreams: List<MediaStream> get() = source.mediaStreams.filter { it.type == "Subtitle" }

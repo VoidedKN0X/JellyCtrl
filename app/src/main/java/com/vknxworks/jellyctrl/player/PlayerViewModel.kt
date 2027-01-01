@@ -8,8 +8,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vknxworks.jellyctrl.AppContainer
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.OkHttpClient
 import okhttp3.Request
+import java.io.IOException
+import java.util.concurrent.TimeUnit
 import com.vknxworks.jellyctrl.data.download.PendingProgress
+import com.vknxworks.jellyctrl.data.api.await
 import com.vknxworks.jellyctrl.data.api.BaseItemDto
 import com.vknxworks.jellyctrl.data.api.ChapterInfo
 import com.vknxworks.jellyctrl.data.api.ItemQuery
@@ -450,17 +454,27 @@ class PlayerViewModel(
 
     private fun currentMaxBitrate(): Long = maxBitrateOverride ?: settings.maxBitrateBps(c.isOnCellular())
 
-    private suspend fun startEngine(resolved: ResolvedPlayback, startMs: Long) {
+    private suspend fun startEngine(asked: ResolvedPlayback, startMs: Long) {
         // Following a group: a reload in the middle (quality, track, player) makes the group wait, and
         // everything loads paused, because the group says when to play.
         syncReportStall()
         val paused = syncActive
+        // Before anything of the old video is touched: where mpv would have to go for this one.
+        val forMpv = if (asked.engine == EngineKind.MPV && !asked.offline) finalUrlForMpv(asked.url) else null
+        val resolved = when (forMpv) {
+            is MpvUrl.NotSafe -> {
+                notice = str(R.string.mpv_unavailable_using_media3)
+                asked.copy(engine = EngineKind.MEDIA3, isHls = asked.isHls || forMpv.isHls, notForMpv = true)
+            }
+            else -> asked
+        }
         val current = _engine.value
         val engine = if (current != null && current.kind() == resolved.engine) current else {
             current?.release()
             createEngine(resolved.engine).also { _engine.value = it }
         }
-        val url = if (engine is MpvEngine && !resolved.offline) finalUrlForMpv(resolved.url) else resolved.url
+        // libmpv didn't start, and Media3 took its place: that one follows redirects itself.
+        val url = if (engine is MpvEngine && forMpv is MpvUrl.Final) forMpv.url else resolved.url
         playback = resolved
         reportedStart = false
         engine.load(
@@ -502,37 +516,72 @@ class PlayerViewModel(
         CodecSupport.passthrough = if (settings.audioPassthrough) AudioPassthrough.jellyfinCodecs(appContext) else emptySet()
     }
 
+    private sealed interface MpvUrl {
+        /** What mpv opens. */
+        data class Final(val url: String) : MpvUrl
+        /** Playing this with mpv would take the sign-in to another server. */
+        data class NotSafe(val isHls: Boolean) : MpvUrl
+    }
+
     /**
-     * mpv sends its request headers (and so the token) to wherever a redirect points. So for mpv the server's
-     * redirects are followed here first, with OkHttp, which only authenticates the signed-in server, and mpv
-     * gets the final address: it only adds the token while that is still the signed-in server.
+     * mpv sends its request headers (and so the token) to wherever a redirect or an HLS list points. So for mpv the
+     * server's redirects are followed here first, with OkHttp, which only authenticates the signed-in server, and mpv
+     * gets the final address: it only adds the token while that is still the signed-in server. What is there is
+     * looked at too: a list with anything on another server isn't for mpv ([HlsPlaces]).
      */
-    private suspend fun finalUrlForMpv(url: String): String {
-        if (mpvAuthHeader(url) == null) return url
+    private suspend fun finalUrlForMpv(url: String, subtitle: Boolean = false): MpvUrl {
+        if (mpvAuthHeader(url) == null) return MpvUrl.Final(url)
         val noRedirects = c.http.newBuilder().followRedirects(false).followSslRedirects(false).build()
         var current = url
         repeat(MAX_MPV_REDIRECTS) {
             val from = current
+            var start = HlsPlaces.Start.FILM
             val target = withContext(Dispatchers.IO) {
-                noRedirects.newCall(Request.Builder().url(from).header("Range", "bytes=0-0").build()).execute().use { r ->
+                noRedirects.newCall(Request.Builder().url(from).header("Range", "bytes=0-${HlsPlaces.HEAD_BYTES - 1}").build()).execute().use { r ->
+                    if (r.isSuccessful) {
+                        val body = r.body.source()
+                        body.request(HlsPlaces.HEAD_BYTES.toLong())
+                        start = HlsPlaces.startOf(r.header("Content-Type"), body.buffer.snapshot().let { b -> b.substring(0, minOf(b.size, HlsPlaces.HEAD_BYTES)).toByteArray() })
+                    }
                     if (!r.isRedirect) null else r.header("Location")?.let { from.toHttpUrlOrNull()?.resolve(it)?.toString() }
                 }
-            } ?: return from
+            } ?: return when (start) {
+                HlsPlaces.Start.FILM -> MpvUrl.Final(from)
+                HlsPlaces.Start.LIST -> if (listStaysOnServer(from, noRedirects)) MpvUrl.Final(from) else MpvUrl.NotSafe(isHls = true)
+                // A subtitle file is text.
+                HlsPlaces.Start.OTHER_TEXT -> if (subtitle) MpvUrl.Final(from) else MpvUrl.NotSafe(isHls = false)
+            }
             // Somewhere else: mpv opens that address without the token.
-            if (mpvAuthHeader(target) == null) return target
+            if (mpvAuthHeader(target) == null) return MpvUrl.Final(target)
             current = target
         }
         throw IllegalStateException(str(R.string.too_many_redirects))
     }
 
+    private suspend fun listStaysOnServer(url: String, noRedirects: OkHttpClient): Boolean {
+        val http = noRedirects.newBuilder().callTimeout(HlsPlaces.TIME_PER_LIST_MS, TimeUnit.MILLISECONDS).build()
+        return HlsPlaces.staysOnServer(url.toHttpUrlOrNull() ?: return false, own = { mpvAuthHeader(it.toString()) != null }) { list ->
+            withContext(Dispatchers.IO) {
+                try {
+                    http.newCall(Request.Builder().url(list).build()).await().use { r ->
+                        val body = r.body.source()
+                        if (!r.isSuccessful || body.request(HlsPlaces.MAX_LIST_BYTES + 1L)) null else body.readUtf8()
+                    }
+                } catch (_: IOException) {
+                    null
+                }
+            }
+        }
+    }
+
     /**
      * Subtitle files mpv loads separately get the same redirect check as the video: mpv gets each one's final
      * address, so a redirect away from the signed-in server never carries the token. A subtitle whose address
-     * can't be checked is left out rather than handed to mpv unchecked.
+     * can't be checked, or that is a list leading to another server, is left out rather than handed to mpv.
      */
     private suspend fun subsForMpv(subs: List<ExternalSub>): List<ExternalSub> = subs.mapNotNull { s ->
         try {
-            s.copy(url = finalUrlForMpv(s.url))
+            (finalUrlForMpv(s.url, subtitle = true) as? MpvUrl.Final)?.let { s.copy(url = it.url) }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Throwable) {
@@ -546,7 +595,9 @@ class PlayerViewModel(
         val token = cl.accessToken?.takeIf { it.isNotBlank() } ?: return null
         val parsed = url.toHttpUrlOrNull() ?: return null
         if (!cl.ownsUrl(parsed) || !c.sessions.isCleartextAllowed(parsed)) return null
-        return "X-Emby-Token: $token"
+        // "Authorization" and no header of Jellyfin's own: that is the one mpv's network library leaves out itself when
+        // a server sends it on to another one.
+        return "Authorization: MediaBrowser Token=\"$token\""
     }
 
     private fun PlayerEngine.kind() = if (this is MpvEngine) EngineKind.MPV else EngineKind.MEDIA3
@@ -829,7 +880,7 @@ class PlayerViewModel(
                     language = target.language,
                     title = target.displayTitle ?: target.title,
                 )
-                engine.addExternalSubtitle(if (engine is MpvEngine) sub.copy(url = finalUrlForMpv(sub.url)) else sub)
+                engine.addExternalSubtitle(if (engine is MpvEngine) subsForMpv(listOf(sub)).firstOrNull() ?: throw IllegalStateException(str(R.string.this_stream_address_isn_t_supported)) else sub)
                 playback = pb.copy(
                     source = pb.source.copy(mediaStreams = freshStreams),
                     externalSubs = pb.externalSubs.filter { it.jellyfinIndex != sub.jellyfinIndex } + sub,
@@ -922,7 +973,7 @@ class PlayerViewModel(
                 val resolved = when {
                     pb.offline -> offlinePlayback(item ?: throw IllegalStateException(message), pb.url.removePrefix("file://"),
                         if (pb.engine == EngineKind.MEDIA3) PlayerEngineChoice.MPV else PlayerEngineChoice.MEDIA3)
-                    pb.engine == EngineKind.MEDIA3 && !pb.isTranscoding && settings.engine != PlayerEngineChoice.MEDIA3 -> {
+                    pb.engine == EngineKind.MEDIA3 && !pb.isTranscoding && !pb.notForMpv && settings.engine != PlayerEngineChoice.MEDIA3 -> {
                         notice = str(R.string.switched_to_mpv_for_this_file)
                         PlaybackResolver.resolve(cl, id, PlayerEngineChoice.MPV, currentMaxBitrate(), pos, pb.source.id, pb.audioIndex, pb.subtitleIndex ?: -1)
                     }
