@@ -14,9 +14,8 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks.
 
 <p>
 <img src=".github/assets/screenshots/1-home.png" width="200" alt="Home">
-<img src=".github/assets/screenshots/2-series.png" width="200" alt="Series">
-<img src=".github/assets/screenshots/3-film.png" width="200" alt="Film">
-<img src=".github/assets/screenshots/4-movies.png" width="200" alt="Movies">
+<img src=".github/assets/screenshots/2-film.png" width="200" alt="Film">
+<img src=".github/assets/screenshots/3-series.png" width="200" alt="Series">
 </p>
 
 ## Features
