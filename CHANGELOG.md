@@ -17,6 +17,8 @@ Not checked on a phone yet.
 ### Fixed
 - When one film ended or was skipped and the next began, mpv could say that it couldn't open the file, although the next one played.
 - A film with several subtitles inside could stop in mpv as if it had ended, right after the start or when you chose another subtitle. In a test it did so 10 times out of 10 with 0.18.10, and not once in 10 with this version.
+- When your server stopped sending in the middle of a film, mpv took that for the end: the next one began, or the page closed. JellyCtrl now asks the server to convert it from the same place, and says so when that doesn't work either.
+- A film that was to go on where you left it started from the beginning when the first way of playing it failed.
 - When your server converted a live channel, it could start the same conversion twice, once for the look ahead and once for mpv.
 - H.264 films with 10 bits, common with anime, showed a grey picture with "Automatic" on phones without a decoder for them. JellyCtrl gives them to mpv now, and asks the server to convert them when you chose "Always Media3".
 - The first letter of the second line under a poster was cut off.
