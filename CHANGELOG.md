@@ -15,10 +15,12 @@ Not checked on a phone yet.
 - mpv no longer accepts a server whose certificate is for another name. 0.18.10 did.
 
 ### Fixed
-- When one film ended or was skipped and the next began, mpv could say that it couldn't open the file, although the next one played.
-- A film with several subtitles inside could stop in mpv as if it had ended, right after the start or when you chose another subtitle. In a test it did so 10 times out of 10 with 0.18.10, and not once in 10 with this version.
+- **With the mpv player, a film you hadn't seen could be marked as watched, or get the place of the film before it.** When one film ended or was skipped and the next began, mpv's last word about the first could be taken for the second: it "stood" at the end, was sent to your server like that, and could be skipped too. mpv could also say then that it couldn't open the file, although it played. It's worth looking at what your server shows as watched, if you let mpv play several films or episodes in a row.
+- A film with several subtitles inside could stop in mpv as if it had ended, right after the start or when you chose another subtitle. Seen with a film made for the test on the S9: 10 times out of 10 with 0.18.10, and not once in 10 with this version.
 - When your server stopped sending in the middle of a film, mpv took that for the end: the next one began, or the page closed. JellyCtrl now asks the server to convert it from the same place, and says so when that doesn't work either.
 - A film that was to go on where you left it started from the beginning when the first way of playing it failed.
+- When the next film couldn't be loaded, "Try again" started it at the place of the film before it, and that one played on behind the message. Now the next film starts at its own place, and the one before it pauses.
+- With large text on a phone on its side, the message that something won't play can be scrolled, and its buttons stand under each other. "Close" was cut off.
 - When your server converted a live channel, it could start the same conversion twice, once for the look ahead and once for mpv.
 - H.264 films with 10 bits, common with anime, showed a grey picture with "Automatic" on phones without a decoder for them. JellyCtrl gives them to mpv now, and asks the server to convert them when you chose "Always Media3".
 - The first letter of the second line under a poster was cut off.
