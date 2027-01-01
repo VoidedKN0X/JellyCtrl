@@ -10,10 +10,18 @@ Not checked on a phone yet.
 
 ### Security
 - **The mpv player's libraries are updated. Please install this update if you play films from others, or subtitles from the internet.** The ones in JellyCtrl 0.18.10 and earlier had faults with which a subtitle or video file that someone made for it could write outside the memory it was given: at the least the app ends, at worst such a file could run its own code inside JellyCtrl. libass, which draws subtitles, goes from 0.17.4 to 0.17.5 (GHSA-5gf7-wjfm-vmvm, GHSA-pjjp-65r7-ppgm), and FFmpeg, which reads films, from 8.1 to 9.0.2 (CVE-2026-8461, CVE-2026-30999). mpv itself goes from 0.41.0 to 0.42.0.
-- mpv writes only its errors to the phone's own log now. Before, it also wrote there what was played and from which address.
+- **The mpv player no longer writes your sign-in to the phone's own log.** JellyCtrl 0.18.10 and earlier wrote the token that signs you in at your Jellyfin server there with every film mpv played, and also what was played and from which address. Other apps can't read that log on a normal phone; a computer with USB debugging allowed can, and so can whoever you send a bug report of your phone to. If you sent one from a phone with JellyCtrl on it, remove this phone under Devices on your server and sign in again. mpv writes only its errors now, without the token.
+- **mpv takes your sign-in to your own server only.** Until now it also sent the token along when your server passed it on to another one in the middle of a film, or when a playlist (HLS) from your server named pieces on another one, as many internet channels do. JellyCtrl now looks at a playlist first: one that leads elsewhere, or that it can't read, is played with the other player (Media3), which sends no token there, and JellyCtrl says so. What remains: a live channel's playlist that only starts naming another server while you watch isn't noticed.
+- mpv no longer accepts a server whose certificate is for another name. 0.18.10 did.
+
+### Fixed
+- When one film ended or was skipped and the next began, mpv could say that it couldn't open the file, although the next one played.
+- When your server converted a live channel, it could start the same conversion twice, once for the look ahead and once for mpv.
+- The first letter of the second line under a poster was cut off.
 
 ### Changed
-- mpv gets films from your server with another library (curl). As before, it only trusts the certificate authorities the phone trusts, and JellyCtrl only gives it your sign-in for your own server.
+- mpv gets films from your server with another library (curl). As before, it only trusts the certificate authorities the phone trusts.
+- The app is about 2.4 MB larger.
 
 ## v0.18.10 (2027-01-01)
 
