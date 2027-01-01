@@ -78,12 +78,13 @@ class MpvEngine(
                     if (!released) pending?.let { onFileLoaded(it) }
                 }
                 MPVLib.MpvEvent.MPV_EVENT_PLAYBACK_RESTART -> _state.update { it.copy(buffering = false) }
-                MPVLib.MpvEvent.MPV_EVENT_END_FILE -> {
-                    if (_state.value.durationMs <= 0 && !released) {
-                        _state.update { it.copy(error = lastError ?: str(R.string.mpv_couldn_t_open_this_file), buffering = false) }
-                    }
-                }
             }
+        }
+
+        /** The end of a file comes here and not in [event]. Only a file that failed is an error, not one that was replaced or stopped. */
+        override fun eventEndFile(reason: Int, error: Int) {
+            if (reason != MPVLib.MpvEndFileReason.MPV_END_FILE_REASON_ERROR || released) return
+            _state.update { it.copy(error = lastError ?: str(R.string.mpv_couldn_t_open_this_file), buffering = false) }
         }
     }
 
@@ -129,6 +130,8 @@ class MpvEngine(
             setOptionString("tls-verify", "yes")
             setOptionString("tls-ca-file", caFile.path)
             init()
+            // mpv writes its messages to the phone's log. Only errors: the others name what is played and from where.
+            requestLogMessages("error")
             addObserver(observer)
             addLogObserver(logObserver)
             observeProperty("time-pos", MPVLib.MpvFormat.MPV_FORMAT_DOUBLE)
