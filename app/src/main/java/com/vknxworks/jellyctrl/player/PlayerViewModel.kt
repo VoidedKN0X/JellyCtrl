@@ -648,11 +648,12 @@ class PlayerViewModel(
         } else if (e.state.value.playWhenReady) e.pause() else e.play()
     }
 
-    /** Where the film is. Until it really plays there, and when the server refused the part it was to go on with, where it was to go on. */
+    /** Where the film is; where it was to go on until it plays there, and when it ended because the server refused that part. */
     private fun place(): Long {
-        val e = _engine.value
-        if (!reportedStart || (e as? MpvEngine)?.partRefused == true) return startedAt
-        return e?.state?.value?.positionMs?.takeIf { it > 0 } ?: startedAt
+        val e = _engine.value ?: return startedAt
+        val st = e.state.value
+        if (!reportedStart || st.ended && (e as? MpvEngine)?.partRefused == true) return startedAt
+        return if (st.positionMs > 0) st.positionMs else startedAt
     }
 
     private fun jump(ms: Long) {
@@ -975,8 +976,9 @@ class PlayerViewModel(
     }
 
     /**
-     * mpv calls it the end of the film, too, when the server breaks off for good or refuses a part of the file. Far before the end it's an error:
-     * nothing is over, and the next one doesn't start. Live TV and anything without a known length just end.
+     * mpv calls it the end of the film, too, when the server breaks off for good or refuses a part of the file. Far
+     * before the end it's an error: nothing is over, and the next one doesn't start. Live TV and anything without a
+     * known length just end.
      */
     private suspend fun brokeOff(pb: ResolvedPlayback): Boolean {
         fun farFromTheEnd(): Boolean {
