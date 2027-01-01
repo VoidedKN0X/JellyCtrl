@@ -1,5 +1,8 @@
 package com.vknxworks.jellyctrl.player
 
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import com.vknxworks.jellyctrl.ui.components.CtrlIconSquare
 import com.vknxworks.jellyctrl.ui.components.CtrlButton
 import com.vknxworks.jellyctrl.ui.components.CtrlSecondaryButton
@@ -676,10 +679,10 @@ private fun UpNextCard(
 @Composable
 private fun ErrorOverlay(message: String, onRetry: () -> Unit, onSwitch: () -> Unit, onBack: () -> Unit, engineName: String?) {
     Box(Modifier.fillMaxSize().background(CtrlColors.Background.copy(alpha = 0.92f)), contentAlignment = Alignment.Center) {
-        Column(Modifier.padding(32.dp).width(420.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(32.dp).width(420.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(stringResource(R.string.this_won_t_play_right_now), color = Color.White, style = MaterialTheme.typography.titleLarge)
             Text(message, color = Color.White.copy(alpha = 0.75f), style = MaterialTheme.typography.bodyMedium)
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 CtrlButton(stringResource(R.string.try_again), onClick = onRetry, minHeight = 52.dp)
                 if (engineName != null) {
                     CtrlSecondaryButton(if (engineName == "mpv") stringResource(R.string.use_media3) else stringResource(R.string.use_mpv), onClick = onSwitch, minHeight = 52.dp)
