@@ -447,6 +447,8 @@ class PlayerViewModel(
                 throw e
             } catch (e: Throwable) {
                 error = e.friendlyMessage()
+                // The film before this one doesn't go on behind the message.
+                if (waiting != null) _engine.value?.pause()
                 loading = false
             }
         }

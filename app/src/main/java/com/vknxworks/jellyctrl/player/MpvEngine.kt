@@ -41,6 +41,10 @@ class MpvEngine(
     private var pending: LoadRequest? = null
     private var surfaceAttached = false
 
+    /** From [load] until mpv begins with that file: what it still says about the one before isn't this one's place, length or end. */
+    @Volatile private var opening = false
+    private fun ofThisFile(change: (EngineState) -> EngineState) = _state.update { if (opening) it else change(it) }
+
     private val observer = object : MPVLib.EventObserver {
         override fun eventProperty(property: String) {}
 
@@ -55,12 +59,12 @@ class MpvEngine(
             when (property) {
                 "time-pos" -> {
                     val ms = (value * 1000).toLong()
-                    _state.update { it.copy(positionMs = ms) }
+                    ofThisFile { it.copy(positionMs = ms) }
                     // It got over it: what ends now ends where it is.
                     if (partRefused && playedOn.at(ms)) partRefused = false
                 }
-                "duration" -> _state.update { it.copy(durationMs = (value * 1000).toLong()) }
-                "demuxer-cache-time" -> _state.update { it.copy(bufferedMs = (value * 1000).toLong()) }
+                "duration" -> ofThisFile { it.copy(durationMs = (value * 1000).toLong()) }
+                "demuxer-cache-time" -> ofThisFile { it.copy(bufferedMs = (value * 1000).toLong()) }
                 "speed" -> _state.update { it.copy(speed = value.toFloat()) }
             }
         }
@@ -69,7 +73,7 @@ class MpvEngine(
             when (property) {
                 "pause" -> _state.update { it.copy(playWhenReady = !value) }
                 "paused-for-cache" -> _state.update { it.copy(buffering = value) }
-                "eof-reached" -> _state.update { it.copy(ended = value) }
+                "eof-reached" -> ofThisFile { it.copy(ended = value) }
                 "seeking" -> if (value) _state.update { it.copy(buffering = true) }
             }
         }
@@ -78,6 +82,7 @@ class MpvEngine(
 
         override fun event(eventId: Int) {
             when (eventId) {
+                MPVLib.MpvEvent.MPV_EVENT_START_FILE -> opening = false
                 MPVLib.MpvEvent.MPV_EVENT_FILE_LOADED -> {
                     _state.update { it.copy(buffering = false, error = null) }
                     if (!released) pending?.let { onFileLoaded(it) }
@@ -176,6 +181,7 @@ class MpvEngine(
         pending = request
         lastError = null
         partRefused = false
+        opening = true
         _state.value = EngineState()
         mpv.setPropertyString("start", if (request.startMs > 0) "%.3f".format(java.util.Locale.US, request.startMs / 1000.0) else "none")
         mpv.setPropertyBoolean("pause", false)
