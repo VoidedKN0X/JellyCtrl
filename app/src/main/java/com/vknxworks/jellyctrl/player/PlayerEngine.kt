@@ -74,3 +74,30 @@ interface PlayerEngine {
 
 /** Whether a film that ends at [positionMs] broke off. A length can be a little wrong in the file itself. */
 internal fun endsTooSoon(positionMs: Long, durationMs: Long): Boolean = durationMs - positionMs > maxOf(30_000L, durationMs / 50)
+
+/**
+ * Whether a film plays on after something happened to it: its place has to move forward by itself, in the small steps
+ * of playing, for [ENOUGH_MS] of film. A jump starts the count anew.
+ */
+internal class PlayedOn {
+    private var last = -1L
+    private var sum = 0L
+
+    @Synchronized fun reset() {
+        last = -1
+        sum = 0
+    }
+
+    /** The film is at [ms] now; true once it has played far enough since [reset] or the last jump. */
+    @Synchronized fun at(ms: Long): Boolean {
+        val step = if (last < 0) 0 else ms - last
+        last = ms
+        sum = if (step in 0..STEP_MS) sum + step else 0
+        return sum >= ENOUGH_MS
+    }
+
+    private companion object {
+        const val STEP_MS = 1_000L
+        const val ENOUGH_MS = 2_000L
+    }
+}

@@ -142,6 +142,9 @@ class PlayerViewModel(
     private var triedFallback = false
     /** Where the film was to go on: after loading, or after the last jump. */
     private var startedAt = 0L
+    /** What was asked for as long as nothing of it plays yet; [playback] and the engine are still those of the film before. */
+    private class Asked(val startMs: Long?, val mediaSourceId: String?, val audioIndex: Int?, val subtitleIndex: Int?)
+    private var waiting: Asked? = null
     private var reportedStart = false
     private var loadJob: Job? = null
     private var upNextDismissed = false
@@ -400,6 +403,7 @@ class PlayerViewModel(
     ) {
         val id = queue.getOrNull(index) ?: return
         queueIndex = index
+        waiting = Asked(startMs, mediaSourceId, audioIndex, subtitleIndex)
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             reportStop()
@@ -425,6 +429,7 @@ class PlayerViewModel(
                 val resumeMs = it.userData?.playbackPositionTicks?.ticksToMs() ?: 0L
                 val runtime = it.runTimeTicks?.ticksToMs() ?: 0L
                 val start = startMs ?: if (resumeMs > 0 && (runtime == 0L || resumeMs < runtime * 0.95)) resumeMs else 0L
+                startedAt = start
 
                 refreshPassthrough()
                 val resolved = if (local != null && mediaSourceId == null) {
@@ -478,6 +483,7 @@ class PlayerViewModel(
         // libmpv didn't start, and Media3 took its place: that one follows redirects itself.
         val url = if (engine is MpvEngine && forMpv is MpvUrl.Final) forMpv.url else resolved.url
         playback = resolved
+        waiting = null
         startedAt = startMs
         reportedStart = false
         engine.load(
@@ -935,7 +941,10 @@ class PlayerViewModel(
 
     /** Re-resolve the current item at the current position (track/quality/engine change). */
     private fun reload(audioIndex: Int?, subtitleIndex: Int?) {
+        // Nothing of this film has played: it starts as it was asked for, not where the one before it is.
+        waiting?.let { return playIndex(queueIndex, it.startMs, it.mediaSourceId, it.audioIndex, it.subtitleIndex) }
         val pos = place()
+        startedAt = pos
         val id = queue.getOrNull(queueIndex) ?: return
         val sourceId = playback?.source?.id?.takeIf { playback?.offline != true }
         loadJob?.cancel()
@@ -969,8 +978,14 @@ class PlayerViewModel(
                 // Playing again (by any button, the notification or a remote): the sleep timer's pause is over.
                 if (st.playWhenReady && !st.ended) sleepPaused = false
                 val pb = playback ?: return@collectLatest
+                // The next film is on its way: what becomes of the one before it says nothing about that one.
+                if (waiting != null) return@collectLatest
                 if (st.error != null) onEngineError(pb, st.error)
-                else if (st.ended) { if (brokeOff(pb)) onEngineError(pb, str(R.string.playback_broke_off)) else onEnded() }
+                else if (st.ended) {
+                    val broke = brokeOff(pb)
+                    if (waiting != null) return@collectLatest
+                    if (broke) onEngineError(pb, str(R.string.playback_broke_off)) else onEnded()
+                }
                 else sendProgress()
             }
     }
@@ -993,6 +1008,7 @@ class PlayerViewModel(
 
     private fun onEngineError(pb: ResolvedPlayback, message: String) {
         val pos = place()
+        startedAt = pos
         val id = queue.getOrNull(queueIndex) ?: return
         if (triedFallback) {
             error = message
@@ -1056,6 +1072,8 @@ class PlayerViewModel(
 
             sleepAt?.let { at -> if (android.os.SystemClock.elapsedRealtime() >= at) sleepNow() }
             if (syncActive) syncTick(st)
+            // The next film couldn't be loaded: the place of the one before isn't its place.
+            if (waiting != null) continue
 
             if (!reportedStart && !st.ended && (!st.buffering && st.durationMs > 0 || st.positionMs > 0)) {
                 reportedStart = true

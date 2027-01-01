@@ -53,7 +53,12 @@ class MpvEngine(
 
         override fun eventProperty(property: String, value: Double) {
             when (property) {
-                "time-pos" -> _state.update { it.copy(positionMs = (value * 1000).toLong()) }
+                "time-pos" -> {
+                    val ms = (value * 1000).toLong()
+                    _state.update { it.copy(positionMs = ms) }
+                    // It got over it: what ends now ends where it is.
+                    if (partRefused && playedOn.at(ms)) partRefused = false
+                }
                 "duration" -> _state.update { it.copy(durationMs = (value * 1000).toLong()) }
                 "demuxer-cache-time" -> _state.update { it.copy(bufferedMs = (value * 1000).toLong()) }
                 "speed" -> _state.update { it.copy(speed = value.toFloat()) }
@@ -90,12 +95,19 @@ class MpvEngine(
 
     @Volatile private var lastError: String? = null
 
-    /** The server said it can send a part of the file and then didn't. mpv only says so in its log, and calls it the end. */
+    /**
+     * The server said it can send a part of the file and then didn't. mpv only says so in its log, and calls it the end.
+     * The log doesn't tell the film from a subtitle file, so this only holds until the film plays on.
+     */
     @Volatile var partRefused = false
         private set
+    private val playedOn = PlayedOn()
     private val logObserver = object : MPVLib.LogObserver {
         override fun logMessage(prefix: String, level: Int, text: String) {
-            if (level <= MPVLib.MpvLogLevel.MPV_LOG_LEVEL_ERROR && ("unexpected reply with offset" in text || "ignored range request" in text)) partRefused = true
+            if (level <= MPVLib.MpvLogLevel.MPV_LOG_LEVEL_ERROR && ("unexpected reply with offset" in text || "ignored range request" in text)) {
+                playedOn.reset()
+                partRefused = true
+            }
             // The network library's first line is the reason; after it comes advice for mpv's command line.
             if (level <= MPVLib.MpvLogLevel.MPV_LOG_LEVEL_ERROR && lastError?.startsWith("curl:") != true) {
                 lastError = JellyfinClient.redact("$prefix: ${text.trim()}")
@@ -226,6 +238,7 @@ class MpvEngine(
     override fun seekTo(ms: Long) {
         if (released) return
         _state.update { it.copy(positionMs = ms) }
+        playedOn.reset()
         mpv.command(arrayOf("seek", "%.3f".format(java.util.Locale.US, ms.coerceAtLeast(0) / 1000.0), "absolute"))
     }
 
