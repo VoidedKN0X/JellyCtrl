@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Movie
@@ -139,6 +140,9 @@ fun BaseItemDto.timeLeft(): String? {
     return if (min >= 60) str(R.string.x_h_x_m_left, min / 60, min % 60) else str(R.string.x_m_left, min)
 }
 
+/** A poster with its text under it: the poster's corner at the bottom would cut the first letter off. */
+val CardWithText = CtrlShapes.Poster.copy(bottomStart = CornerSize(4.dp), bottomEnd = CornerSize(4.dp))
+
 @Composable
 fun PosterCard(
     item: BaseItemDto,
@@ -156,7 +160,7 @@ fun PosterCard(
     val url = if (landscape) client.landscapeImage(item) else client.primaryImage(item)
     val base = if (width != null) modifier.width(width) else modifier.fillMaxWidth()
     val shape = CtrlShapes.Poster
-    Column(base.clip(shape).combinedClickable(onClick = onClick, onLongClick = onLongClick)) {
+    Column(base.clip(CardWithText).combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(bottom = 4.dp)) {
         Box(Modifier.fillMaxWidth().aspectRatio(aspect).clip(shape).border(1.dp, CtrlColors.Outline, shape)) {
             ArtImage(url, Modifier.fillMaxSize(), placeholderText = item.name)
             val ud = item.userData

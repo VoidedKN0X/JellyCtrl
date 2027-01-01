@@ -46,6 +46,7 @@ import com.vknxworks.jellyctrl.data.api.JellyfinClient
 import com.vknxworks.jellyctrl.data.api.MediaStream
 import com.vknxworks.jellyctrl.data.api.ticksToMs
 import com.vknxworks.jellyctrl.ui.components.ArtImage
+import com.vknxworks.jellyctrl.ui.components.CardWithText
 import com.vknxworks.jellyctrl.ui.components.SectionHeader
 import com.vknxworks.jellyctrl.ui.components.formatBytes
 import com.vknxworks.jellyctrl.ui.components.formatClock
@@ -150,7 +151,7 @@ fun ChaptersRow(itemId: String, chapters: List<ChapterInfo>, client: JellyfinCli
     SectionHeader(stringResource(R.string.chapters))
     LazyRow(contentPadding = PaddingValues(horizontal = Gutter), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         items(chapters.withIndex().toList(), key = { it.index }) { (i, ch) ->
-            Column(Modifier.width(200.dp).clip(CtrlShapes.Poster).clickable { onChapter(ch) }) {
+            Column(Modifier.width(200.dp).clip(CardWithText).clickable { onChapter(ch) }.padding(bottom = 4.dp)) {
                 Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(CtrlShapes.Poster).border(1.dp, CtrlColors.Outline, CtrlShapes.Poster)) {
                     ArtImage(ch.imageTag?.let { client.imageUrl(itemId, "Chapter", it, 400, index = i) }, Modifier.fillMaxSize(), placeholderText = ch.name)
                 }
