@@ -25,6 +25,8 @@ object CodecSupport {
 
     val hevc by lazy { hasDecoder("video/hevc") }
     val hevc10 by lazy { hasProfile("video/hevc", MediaCodecInfo.CodecProfileLevel.HEVCProfileMain10) }
+    /** H.264 with 10 bits: most phones have no decoder for it and would show a grey picture. */
+    val h26410 by lazy { hasProfile("video/avc", MediaCodecInfo.CodecProfileLevel.AVCProfileHigh10) }
     val av1 by lazy { hasDecoder("video/av01") }
     val vp9 by lazy { hasDecoder("video/x-vnd.on2.vp9") }
     val vp8 by lazy { hasDecoder("video/x-vnd.on2.vp8") }
@@ -81,6 +83,7 @@ object CodecSupport {
         val codec = v.codec?.lowercase() ?: return true
         if (codec !in media3VideoCodecs() && codec != "h265") return false
         if ((codec == "hevc" || codec == "h265") && (v.bitDepth ?: 8) > 8 && !hevc10) return false
+        if (codec == "h264" && (v.bitDepth ?: 8) > 8 && !h26410) return false
         val range = v.videoRangeType?.uppercase().orEmpty()
         // Pure Dolby Vision profile 5 has no fallback layer; it needs a DV decoder.
         if (range == "DOVI" && !dolbyVision) return false
@@ -147,10 +150,10 @@ object DeviceProfiles {
             listOf("pgssub", "dvdsub", "dvbsub", "vobsub").forEach { add(sub(it, "Encode")) }
         })
         put("CodecProfiles", buildJsonArray {
-            if (!CodecSupport.hevc10) {
+            listOfNotNull("hevc".takeUnless { CodecSupport.hevc10 }, "h264".takeUnless { CodecSupport.h26410 }).forEach { codec ->
                 add(buildJsonObject {
                     put("Type", "Video")
-                    put("Codec", "hevc")
+                    put("Codec", codec)
                     put("Conditions", buildJsonArray {
                         add(buildJsonObject {
                             put("Condition", "LessThanEqual")
