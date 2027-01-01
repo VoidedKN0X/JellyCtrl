@@ -119,6 +119,7 @@
     <string name="no_lyrics_for_this_song">No lyrics for this song</string>
     <string name="mpv_can_t_verify_secure_connections">mpv can\'t verify secure connections on this device (no CA certificates found)</string>
     <string name="libmpv_failed_to_start">libmpv failed to start</string>
+    <string name="playback_broke_off">Playback broke off before the end</string>
     <string name="mpv_couldn_t_open_this_file">mpv couldn\'t open this file</string>
     <string name="this_stream_address_isn_t_supported">This stream address isn\'t supported</string>
     <string name="the_server_returned_no_playable_media">The server returned no playable media</string>

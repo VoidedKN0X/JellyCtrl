@@ -140,6 +140,8 @@ class PlayerViewModel(
     private val skippedSegments = mutableSetOf<String>()
     private var engineOverride: PlayerEngineChoice? = null
     private var triedFallback = false
+    /** Where the film was to go on, until the player has a place of its own. */
+    private var startedAt = 0L
     private var reportedStart = false
     private var loadJob: Job? = null
     private var upNextDismissed = false
@@ -476,6 +478,7 @@ class PlayerViewModel(
         // libmpv didn't start, and Media3 took its place: that one follows redirects itself.
         val url = if (engine is MpvEngine && forMpv is MpvUrl.Final) forMpv.url else resolved.url
         playback = resolved
+        startedAt = startMs
         reportedStart = false
         engine.load(
             LoadRequest(
@@ -641,11 +644,15 @@ class PlayerViewModel(
             return
         }
         if (e.state.value.ended) {
+            startedAt = 0
             e.seekTo(0); e.play()
         } else if (e.state.value.playWhenReady) e.pause() else e.play()
     }
 
+    private fun place(): Long = _engine.value?.state?.value?.positionMs?.takeIf { it > 0 } ?: startedAt
+
     fun seekTo(ms: Long) {
+        startedAt = 0
         if (syncActive) {
             // The whole group seeks: the server tells every phone, this one included.
             syncRequest { requestSeek(ms.coerceAtLeast(0).msToTicks()) }
@@ -919,7 +926,7 @@ class PlayerViewModel(
 
     /** Re-resolve the current item at the current position (track/quality/engine change). */
     private fun reload(audioIndex: Int?, subtitleIndex: Int?) {
-        val pos = _engine.value?.state?.value?.positionMs ?: 0L
+        val pos = place()
         val id = queue.getOrNull(queueIndex) ?: return
         val sourceId = playback?.source?.id?.takeIf { playback?.offline != true }
         loadJob?.cancel()
@@ -954,13 +961,28 @@ class PlayerViewModel(
                 if (st.playWhenReady && !st.ended) sleepPaused = false
                 val pb = playback ?: return@collectLatest
                 if (st.error != null) onEngineError(pb, st.error)
-                else if (st.ended) onEnded()
+                else if (st.ended) { if (brokeOff(pb)) onEngineError(pb, str(R.string.playback_broke_off)) else onEnded() }
                 else sendProgress()
             }
     }
 
+    /**
+     * mpv calls it the end of the film, too, when the server breaks off for good. Far before the end it's an error:
+     * nothing is over, and the next one doesn't start. Live TV and anything without a known length just end.
+     */
+    private suspend fun brokeOff(pb: ResolvedPlayback): Boolean {
+        fun farFromTheEnd(): Boolean {
+            val st = (_engine.value as? MpvEngine)?.state?.value ?: return false
+            return st.ended && endsTooSoon(place(), st.durationMs)
+        }
+        if (loading || pb.offline || pb.source.isInfiniteStream || item?.type == "TvChannel" || item?.type == "Program" || !farFromTheEnd()) return false
+        // A jump to the end says "ended" a moment before it says where.
+        delay(500)
+        return farFromTheEnd()
+    }
+
     private fun onEngineError(pb: ResolvedPlayback, message: String) {
-        val pos = _engine.value?.state?.value?.positionMs ?: 0L
+        val pos = place()
         val id = queue.getOrNull(queueIndex) ?: return
         if (triedFallback) {
             error = message
@@ -1021,6 +1043,7 @@ class PlayerViewModel(
             val e = _engine.value ?: continue
             val st = e.state.value
             if (playback == null || loading) continue
+            if (st.positionMs > 0) startedAt = 0
 
             sleepAt?.let { at -> if (android.os.SystemClock.elapsedRealtime() >= at) sleepNow() }
             if (syncActive) syncTick(st)
@@ -1104,7 +1127,7 @@ class PlayerViewModel(
             itemId = it.id,
             mediaSourceId = pb.source.id,
             playSessionId = pb.playSessionId,
-            positionTicks = st.positionMs.msToTicks(),
+            positionTicks = place().msToTicks(),
             isPaused = !st.playWhenReady,
             playMethod = pb.playMethod,
             audioStreamIndex = pb.audioIndex,

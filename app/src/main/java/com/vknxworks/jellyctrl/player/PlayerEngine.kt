@@ -71,3 +71,6 @@ interface PlayerEngine {
     @Composable
     fun VideoSurface(modifier: Modifier, resizeMode: ResizeMode)
 }
+
+/** Whether a film that ends at [positionMs] broke off. A length can be a little wrong in the file itself. */
+internal fun endsTooSoon(positionMs: Long, durationMs: Long): Boolean = durationMs - positionMs > maxOf(30_000L, durationMs / 50)

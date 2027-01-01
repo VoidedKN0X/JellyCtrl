@@ -115,6 +115,7 @@
     <string name="no_lyrics_for_this_song">Pas de paroles pour ce titre</string>
     <string name="mpv_can_t_verify_secure_connections">mpv ne peut pas vérifier les connexions sécurisées sur cet appareil (aucun certificat CA trouvé)</string>
     <string name="libmpv_failed_to_start">Impossible de démarrer libmpv</string>
+    <string name="playback_broke_off">La lecture s\'est interrompue avant la fin</string>
     <string name="mpv_couldn_t_open_this_file">mpv n\'a pas pu ouvrir ce fichier</string>
     <string name="this_stream_address_isn_t_supported">Cette adresse de flux n\'est pas prise en charge</string>
     <string name="the_server_returned_no_playable_media">Le serveur n\'a renvoyé aucun média lisible</string>
